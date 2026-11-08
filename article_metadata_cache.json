@@ -4050,5 +4050,15 @@
     ],
     "has_video": true,
     "video_url": "https://www.youtube.com/embed/ov7IhyM9Bls"
+  },
+  "https://apnews.com/article/russia-ukraine-war-kyiv-talks-abu-dhabi-b042adf1f95848f5d233da866a72e312": {
+    "real_url": "https://apnews.com/article/russia-ukraine-war-kyiv-talks-abu-dhabi-b042adf1f95848f5d233da866a72e312",
+    "image": "https://dims.apnews.com/dims4/default/8ed5fd0/2147483647/strip/true/crop/8144x5424+0+0/resize/1200x799!/quality/90/?url=https%3A%2F%2Fassets.apnews.com%2F9e%2Fac%2F41a2d1c14382aebcd5e1a8b34f26%2Fe15874faef924de6bb4ba0170c63852d",
+    "images": [
+      "https://dims.apnews.com/dims4/default/8ed5fd0/2147483647/strip/true/crop/8144x5424+0+0/resize/1200x799!/quality/90/?url=https%3A%2F%2Fassets.apnews.com%2F9e%2Fac%2F41a2d1c14382aebcd5e1a8b34f26%2Fe15874faef924de6bb4ba0170c63852d",
+      "https://dims.apnews.com/dims4/default/23d2b26/2147483647/strip/true/crop/8140x5424+2+0/resize/980x653!/quality/90/?url=https%3A%2F%2Fassets.apnews.com%2F9e%2Fac%2F41a2d1c14382aebcd5e1a8b34f26%2Fe15874faef924de6bb4ba0170c63852d"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/224Zx3_2bpg"
   }
 }
