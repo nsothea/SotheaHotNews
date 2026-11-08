@@ -1710,7 +1710,10 @@ def api_network_info():
 
 @app.route("/uploads/<path:filename>")
 def serve_uploads(filename):
-    """Serves user-uploaded logos and banner images directly."""
+    """Serves user-uploaded logos and banner images directly with self-healing fallback."""
+    target = os.path.join(admin_service.UPLOAD_DIR, filename)
+    if not os.path.exists(target):
+        admin_service.ensure_logo_file()
     return send_from_directory(admin_service.UPLOAD_DIR, filename)
 
 @app.route("/api/report-bug", methods=["POST"])
