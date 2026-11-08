@@ -119,18 +119,25 @@ def _generate_edge_neural_tts(chunks: list, voice_id: str, output_path: str, rat
         
         async def _gen_chunk(sem, chunk_text, idx):
             async with sem:
-                comm = edge_tts.Communicate(chunk_text, voice_id, rate=rate, pitch="+0Hz")
-                tmp_chunk = f"{output_path}.chk_{idx}.tmp"
-                await comm.save(tmp_chunk)
-                data = b""
-                if os.path.exists(tmp_chunk):
-                    with open(tmp_chunk, "rb") as f:
-                        data = f.read()
+                for attempt in range(3):
                     try:
-                        os.remove(tmp_chunk)
+                        comm = edge_tts.Communicate(chunk_text, voice_id, rate=rate, pitch="+0Hz")
+                        tmp_chunk = f"{output_path}.chk_{idx}.tmp"
+                        await comm.save(tmp_chunk)
+                        data = b""
+                        if os.path.exists(tmp_chunk):
+                            with open(tmp_chunk, "rb") as f:
+                                data = f.read()
+                            try:
+                                os.remove(tmp_chunk)
+                            except Exception:
+                                pass
+                        if data and len(data) > 500:
+                            return idx, data
                     except Exception:
-                        pass
-                return idx, data
+                        if attempt < 2:
+                            await asyncio.sleep(0.35)
+                return idx, b""
 
         async def _run():
             sem = asyncio.Semaphore(5)
@@ -238,10 +245,19 @@ def generate_khmer_audio(text: str, cache_key: str = "", voice: str = "piseth", 
     if success and os.path.exists(output_path) and os.path.getsize(output_path) > 2000:
         return output_path
 
-    # 2. Fallback to Google Translate TTS if offline or Edge network glitch
-    fallback_success = _generate_google_tts_fallback(chunks, output_path)
-    if fallback_success and os.path.exists(output_path):
-        return output_path
+    # 2. Strict Voice Fallback Routing:
+    # Google Translate TTS ONLY has a FEMALE voice (tl=km).
+    # Therefore, ONLY Sreymom may use Google TTS fallback!
+    # Piseth (Male) must NEVER use Google female TTS to avoid voice gender contamination!
+    if voice_tag == "sreymom":
+        fallback_success = _generate_google_tts_fallback(chunks, output_path)
+        if fallback_success and os.path.exists(output_path):
+            return output_path
+    else:
+        # For Piseth (Male), retry Edge Neural TTS directly once more
+        second_try = _generate_edge_neural_tts(chunks, voice_id, output_path, rate=rate)
+        if second_try and os.path.exists(output_path) and os.path.getsize(output_path) > 2000:
+            return output_path
 
     return ""
 
