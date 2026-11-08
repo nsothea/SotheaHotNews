@@ -1,0 +1,41 @@
+# Virtual Environment
+.venv/
+env/
+venv/
+ENV/
+
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment Variables & Secrets
+.env
+*.local
+
+# Audio Cache & Databases
+.audio_cache/
+.image_cache/
+*.mp3
+news_database.json
+article_videos.json
+tunnel_url.txt
+rendered.html
+
+# Logs
+*.log
+server.log
+server_err.log
+
+# Temporary scratch & debug
+scratch/
+
+# Binaries
+cloudflared.exe
+*.exe
+
+# OS Generated Files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
