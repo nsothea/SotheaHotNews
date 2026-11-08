@@ -1946,18 +1946,21 @@ def pre_warm_top_articles_audio(limit: int = 3):
 def continuous_news_updater_worker(interval_seconds: int = 180):
     """Runs in background continuously even when browser is closed.
     Scrapes fresh news, translates, summarizes, downloads media, and enforces strict 7-day retention."""
-    print(f"[*] Continuous Background News Updater started (Interval: {interval_seconds}s, Retention: 7 days)!")
+    is_render = bool(os.environ.get("RENDER"))
+    print(f"[*] Continuous Background News Updater started (Interval: {interval_seconds}s, Retention: 7 days, Render: {is_render})!")
     
     # Do NOT block port-binding or spike CPU on container boot.
-    # Delay initial refresh by 45 seconds so Gunicorn binds port 5000/10000 and responds in <50ms instantly!
-    time.sleep(45)
+    # Delay initial refresh by 90s on Render, 45s locally so Gunicorn binds port 5000/10000 and passes health check instantly!
+    time.sleep(90 if is_render else 45)
 
     while True:
         try:
             now_str = datetime.datetime.now().strftime("%H:%M:%S")
             print(f"[{now_str}] [Continuous Background News Engine] Scraping feeds & updating 7-day news database...")
             _execute_full_news_scrape(target_category="all")
-            threading.Thread(target=pre_warm_top_articles_audio, kwargs={"limit": 3}, daemon=True, name="AudioPreWarmer").start()
+            # Only pre-warm audio locally; on Render free tier (512MB RAM), skip to avoid OOM kills!
+            if not is_render:
+                threading.Thread(target=pre_warm_top_articles_audio, kwargs={"limit": 3}, daemon=True, name="AudioPreWarmer").start()
             try:
                 alert_watcher.prune_expired_alerts(max_age_days=7)
             except Exception:
@@ -1972,10 +1975,17 @@ def init_background_workers():
     if not _workers_started:
         _workers_started = True
         try:
-            alert_watcher.start_background_watcher_thread(interval_seconds=300)
-            threading.Thread(target=continuous_news_updater_worker, kwargs={"interval_seconds": 180}, daemon=True, name="ContinuousNewsUpdater").start()
-            threading.Thread(target=auto_refresh_live_streams_worker, daemon=True, name="LiveStreamAutoRefresher").start()
-            tunnel_manager.start_tunnel_in_background(port=int(os.environ.get("PORT", 5000)))
+            is_render = bool(os.environ.get("RENDER"))
+            watcher_interval = 600 if is_render else 300
+            updater_interval = 300 if is_render else 180
+            
+            alert_watcher.start_background_watcher_thread(interval_seconds=watcher_interval)
+            threading.Thread(target=continuous_news_updater_worker, kwargs={"interval_seconds": updater_interval}, daemon=True, name="ContinuousNewsUpdater").start()
+            
+            # YouTube streams & Cloudflare tunnel only run locally, NEVER on Render
+            if not is_render:
+                threading.Thread(target=auto_refresh_live_streams_worker, daemon=True, name="LiveStreamAutoRefresher").start()
+                tunnel_manager.start_tunnel_in_background(port=int(os.environ.get("PORT", 5000)))
         except Exception as e:
             print(f"[!] Warning starting background workers: {e}", file=sys.stderr)
 
