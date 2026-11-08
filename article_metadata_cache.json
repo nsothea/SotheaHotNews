@@ -4040,5 +4040,15 @@
     ],
     "has_video": true,
     "video_url": "https://www.youtube.com/embed/224Zx3_2bpg"
+  },
+  "https://news.google.com/rss/articles/CBMiogFBVV95cUxOZEdNVW9xb3BsRFNlejdiTkdkNV90dktPVGYtRHFhcFJFX3B5YnZwd0g1d1VPQXJxVldJOURWMUhZU2puQ3FiU3AwZmg3eG1zbGV0U3Y1Z0VvdTA2OWxMajhLb0hZVjBXTlRPUTNwQl9kNFZyTTFTcENFQ1hVZm1lZC1rNXRrTGNhR1EwVS0wWnJVeWxTNUtleHY0VWQ2TXI3Tmc?oc=5": {
+    "real_url": "https://www.theguardian.com/global-development/2026/nov/08/uyghurs-thailand-china-forced-deportation",
+    "image": "https://i.guim.co.uk/img/media/35edbd25132584ead100a994fe3243e80a1ce3f1/0_0_4132_3306/master/4132.jpg?width=1200&height=630&quality=85&auto=format&fit=crop&precrop=40:21,offset-x50,offset-y0&overlay-align=bottom%2Cleft&overlay-width=100p&overlay-base64=L2ltZy9zdGF0aWMvb3ZlcmxheXMvdGctZGVmYXVsdC5wbmc&enable=upscale&s=4fa1a8b3cf4e2a78849c21902c5dbd10",
+    "images": [
+      "https://i.guim.co.uk/img/media/35edbd25132584ead100a994fe3243e80a1ce3f1/0_0_4132_3306/master/4132.jpg?width=1200&height=630&quality=85&auto=format&fit=crop&precrop=40:21,offset-x50,offset-y0&overlay-align=bottom%2Cleft&overlay-width=100p&overlay-base64=L2ltZy9zdGF0aWMvb3ZlcmxheXMvdGctZGVmYXVsdC5wbmc&enable=upscale&s=4fa1a8b3cf4e2a78849c21902c5dbd10",
+      "https://i.guim.co.uk/img/media/35edbd25132584ead100a994fe3243e80a1ce3f1/0_0_4132_3306/master/4132.jpg?width=1200&height=630&quality=85&auto=format&fit=crop&precrop=40:21,offset-x50,offset-y0&overlay-align=bottom%2Cleft&overlay-width=100p&overlay-base64=L2ltZy9zdGF0aWMvb3ZlcmxheXMvdGctZGVmYXVsdC5wbmc&s=9b6949962b5e8c04259fed38959e7994"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/ov7IhyM9Bls"
   }
 }
