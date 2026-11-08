@@ -17,7 +17,6 @@ __pycache__/
 .audio_cache/
 .image_cache/
 *.mp3
-news_database.json
 article_videos.json
 tunnel_url.txt
 rendered.html
