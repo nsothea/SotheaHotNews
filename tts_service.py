@@ -63,7 +63,7 @@ def polish_khmer_for_prosody(text: str) -> str:
     clean = re.sub(r'\s{2,}', ' ', clean).strip()
     return clean
 
-def chunk_khmer_text(text: str, target_size: int = 300) -> list:
+def chunk_khmer_text(text: str, target_size: int = 650) -> list:
     """
     Splits long Khmer text into coherent sentence chunks of ~200-300 characters
     so Microsoft Edge TTS WebSocket handles them rapidly without latency or buffer limits.
@@ -248,7 +248,7 @@ def generate_khmer_audio(text: str, cache_key: str = "", voice: str = "piseth", 
 def get_article_audio_path(article: dict, voice: str = "piseth") -> str:
     """
     Constructs an articulate, broadcast-quality news report script and returns
-    its cached Deep Neural MP3 path.
+    its cached Deep Neural MP3 path. Capped to punchy 35-45s news flash for blazing fast playback.
     """
     if not article:
         return ""
@@ -257,9 +257,25 @@ def get_article_audio_path(article: dict, voice: str = "piseth") -> str:
     title_kh = article.get("title_kh") or article.get("title_en", "")
     summary_kh = article.get("summary_kh", "")
 
-    # Professional news broadcast script
     clean_summary = clean_text_for_speech(summary_kh)
-    script = f"ព័ត៌មានពី {source}។ {title_kh}។ {clean_summary}"
+    
+    # Condense summary to first 2-3 core sentences (~420 chars) for instant generation & crisp news flash
+    sentences = re.split(r'([។\n]+)', clean_summary)
+    condensed_summary = ""
+    for i in range(0, len(sentences), 2):
+        part = sentences[i]
+        punct = sentences[i+1] if i+1 < len(sentences) else "។"
+        if len(condensed_summary) + len(part) + len(punct) <= 420:
+            condensed_summary += part + punct
+        else:
+            if not condensed_summary:
+                condensed_summary = part[:420] + "។"
+            break
+
+    if not condensed_summary:
+        condensed_summary = clean_summary[:420]
+
+    script = f"ព័ត៌មានពី {source}។ {title_kh}។ {condensed_summary}"
 
     cache_id = article.get("link") or article.get("title_en") or script
     return generate_khmer_audio(script, cache_key=cache_id, voice=voice, rate="-3%")

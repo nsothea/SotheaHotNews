@@ -1863,6 +1863,27 @@ try:
 except Exception:
     pass
 
+
+def pre_warm_top_articles_audio(limit: int = 8):
+    """Pre-generates audio speech for top articles in the background so user gets instant playback."""
+    try:
+        articles = ARTICLES_CACHE.get("data", [])
+        if not articles:
+            return
+        import tts_service
+        count = 0
+        for a in articles[:limit]:
+            try:
+                p = tts_service.get_article_audio_path(a, voice="piseth")
+                if p:
+                    count += 1
+            except Exception:
+                pass
+        if count > 0:
+            print(f"[*] Pre-warmed speech audio for {count} top articles! Ready for instant playback.")
+    except Exception as e:
+        print(f"[!] Audio pre-warming exception: {e}", file=sys.stderr)
+
 def continuous_news_updater_worker(interval_seconds: int = 300):
     """Runs in background continuously even when browser is closed.
     Scrapes fresh news, translates, summarizes, downloads media, and enforces strict 7-day retention."""
@@ -1872,6 +1893,7 @@ def continuous_news_updater_worker(interval_seconds: int = 300):
     if not ARTICLES_CACHE.get("data"):
         try:
             get_all_cached_news(force_refresh=True)
+            threading.Thread(target=pre_warm_top_articles_audio, kwargs={"limit": 8}, daemon=True, name="InitialAudioPreWarmer").start()
         except Exception as e:
             print(f"[!] Initial background news refresh error: {e}", file=sys.stderr)
 
@@ -1881,6 +1903,7 @@ def continuous_news_updater_worker(interval_seconds: int = 300):
             now_str = datetime.datetime.now().strftime("%H:%M:%S")
             print(f"[{now_str}] [Continuous Background News Engine] Scraping feeds & updating 7-day news database...")
             get_all_cached_news(force_refresh=True)
+            threading.Thread(target=pre_warm_top_articles_audio, kwargs={"limit": 8}, daemon=True, name="AudioPreWarmer").start()
             try:
                 alert_watcher.prune_expired_alerts(max_age_days=7)
             except Exception:
