@@ -294,7 +294,7 @@
                 </button>
                 <!-- 5. យុទ្ធសាស្ត្រ និងសន្តិសុខ -->
                 <button onclick="setCategory('security')" data-cat="security" class="cat-btn relative px-3.5 py-1.5 rounded-lg text-sm font-medium transition whitespace-nowrap text-amber-400 hover:bg-slate-800 hover:text-amber-300 flex items-center space-x-1.5 border border-amber-500/30">
-                    <span class="text-sm flex-shrink-0">🪖</span>
+                    <i data-lucide="shield-alert" class="w-4 h-4 text-amber-300 flex-shrink-0"></i>
                     <span>យុទ្ធសាស្ត្រ និងសន្តិសុខ</span>
                     <span id="cat-badge-security" class="hidden absolute -top-1.5 -right-1 min-w-[18px] h-[18px] px-1 bg-red-600 text-white text-[10px] font-black rounded-full flex items-center justify-center shadow-lg border border-slate-900 animate-pulse">1</span>
                 </button>
@@ -763,7 +763,7 @@
                     <!-- Photo Container with Carousel & Filmstrip -->
                     <div id="modal-photo-container" class="space-y-3">
                         <div class="relative w-full aspect-video rounded-xl overflow-hidden bg-black border border-slate-800 shadow-md group">
-                            <img id="modal-image" src="" alt="" class="w-full h-full object-cover transition duration-300" onerror="this.onerror=null; this.src=FALLBACK_NEWS_SVG;">
+                            <img id="modal-image" alt="" class="w-full h-full object-cover transition duration-300" onerror="if(!this.getAttribute('src'))return; this.onerror=null; if(typeof FALLBACK_NEWS_SVG!=='undefined')this.src=FALLBACK_NEWS_SVG;">
                             
                             <!-- Prev / Next Navigation Arrows -->
                             <button id="modal-photo-prev" onclick="prevModalPhoto()" class="absolute left-3 top-1/2 -translate-y-1/2 bg-black/60 hover:bg-black/90 text-white p-2 rounded-full backdrop-blur-sm border border-white/20 transition shadow-lg opacity-80 hover:opacity-100 cursor-pointer" title="រូបថតមុន">
@@ -1624,7 +1624,7 @@ function filterAndRenderArticles() {
                     if (isNuke) normalBorder = 'border-amber-500/70 shadow-lg shadow-amber-950/30 bg-slate-900';
                     else if (isThai) normalBorder = 'border-blue-500/50 hover:border-blue-400/70 bg-slate-900';
 
-                    cardEl.className = `${normalBorder} rounded-xl overflow-hidden flex flex-col transition duration-300 hover:shadow-xl hover:-translate-y-1 group relative`;
+                    cardEl.className = `${normalBorder} rounded-2xl overflow-hidden flex flex-col transition duration-300 hover:shadow-2xl hover:-translate-y-1 group relative bg-slate-900 border`;
                     
                     const newBadge = cardEl.querySelector('.badge-is-new');
                     if (newBadge) newBadge.remove();
@@ -1725,12 +1725,24 @@ function filterAndRenderArticles() {
         }
         setInterval(updateAllTimeAgos, 30000);
 
-        // Fetch News Data with Live Visual Indicator
+        let activeFetchController = null;
+        let activeFetchSeq = 0;
+
+        // Fetch News Data with Live Visual Indicator & Race-Condition Guard
         async function fetchNews(forceRefresh = false) {
+            const reqSeq = ++activeFetchSeq;
+            const requestedCat = currentCategory;
+
+            if (activeFetchController) {
+                try { activeFetchController.abort(); } catch (e) {}
+            }
+            const controller = new AbortController();
+            activeFetchController = controller;
+
             const icon = document.getElementById('refresh-icon');
             if (icon) icon.classList.add('animate-spin');
             
-            // Only show full loading block on initial empty load, never blank the page during background updates!
+            // Only show full loading block when grid has no articles yet, never blank the page during background updates!
             const loadingState = document.getElementById('loading-state');
             if (loadingState && (!allArticles || allArticles.length === 0)) {
                 loadingState.style.display = 'block';
@@ -1739,14 +1751,23 @@ function filterAndRenderArticles() {
             const syncText = document.getElementById('live-sync-text');
             if (syncText) syncText.textContent = 'កំពុងពិនិត្យ...';
 
+            const timeoutId = setTimeout(() => {
+                try { controller.abort(); } catch (e) {}
+            }, 20000);
+
             try {
                 const prevCount = allArticles ? allArticles.length : 0;
-                const url = `/api/news?category=${currentCategory}&refresh=${forceRefresh}`;
-                const controller = new AbortController();
-                const timeoutId = setTimeout(() => controller.abort(), 15000);
+                const url = `/api/news?category=${encodeURIComponent(requestedCat)}&refresh=${forceRefresh}`;
                 const res = await fetch(url, { signal: controller.signal });
                 clearTimeout(timeoutId);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
+
+                // Ignore stale responses if user already switched tabs
+                if (reqSeq !== activeFetchSeq || requestedCat !== currentCategory) {
+                    return;
+                }
+
                 isBackendScraping = Boolean(data.is_scraping);
                 if (bgScrapePollTimer) {
                     clearTimeout(bgScrapePollTimer);
@@ -1757,6 +1778,7 @@ function filterAndRenderArticles() {
                         fetchNews(false);
                     }, 4500);
                 }
+
                 allArticles = data.articles || [];
                 // Strictly prioritize breaking alerts, then sort newest-first
                 allArticles.sort((a, b) => {
@@ -1766,8 +1788,8 @@ function filterAndRenderArticles() {
                     return (b.timestamp || 0) - (a.timestamp || 0);
                 });
 
-                // Maintain global store for multi-category badge counts
-                if (currentCategory === 'all') {
+                // Maintain global store for multi-category badge counts and instant tab previews
+                if (requestedCat === 'all') {
                     globalArticlesStore = [...allArticles];
                 } else {
                     const existingKeys = new Set(globalArticlesStore.map(getArtKey));
@@ -1802,17 +1824,29 @@ function filterAndRenderArticles() {
                     }
                 }
             } catch (err) {
+                clearTimeout(timeoutId);
+                if (err && err.name === 'AbortError' && reqSeq !== activeFetchSeq) {
+                    return;
+                }
                 console.error("Error fetching news:", err);
+                if (reqSeq === activeFetchSeq && (!allArticles || allArticles.length === 0)) {
+                    filterAndRenderArticles();
+                }
             } finally {
-                if (icon) icon.classList.remove('animate-spin');
-                if (loadingState) loadingState.style.display = 'none';
-                if (syncText) {
-                    const now = new Date();
-                    const hh = String(now.getHours()).padStart(2, '0');
-                    const mm = String(now.getMinutes()).padStart(2, '0');
-                    syncText.textContent = isBackendScraping
-                        ? `កំពុងទាញយកព័ត៌មានថ្មី...`
-                        : `ទាន់ហេតុការណ៍ (${toKhmerNum(`${hh}:${mm}`)})`;
+                if (reqSeq === activeFetchSeq) {
+                    if (activeFetchController === controller) {
+                        activeFetchController = null;
+                    }
+                    if (icon) icon.classList.remove('animate-spin');
+                    if (loadingState) loadingState.style.display = 'none';
+                    if (syncText) {
+                        const now = new Date();
+                        const hh = String(now.getHours()).padStart(2, '0');
+                        const mm = String(now.getMinutes()).padStart(2, '0');
+                        syncText.textContent = isBackendScraping
+                            ? `កំពុងទាញយកព័ត៌មានថ្មី...`
+                            : `ទាន់ហេតុការណ៍ (${toKhmerNum(`${hh}:${mm}`)})`;
+                    }
                 }
             }
         }
@@ -1931,7 +1965,7 @@ function filterAndRenderArticles() {
                         catBadgeColor = 'bg-blue-600/95 text-white border-blue-400';
                     } else if (['security', 'ukraine', 'middle_east', 'sudan', 'myanmar'].includes(art.category)) {
                         catBadgeColor = 'bg-red-600/95 text-white border-red-400';
-                        catIcon = '🪖 ';
+                        catIcon = '<i data-lucide="shield-alert" class="w-3 h-3 shrink-0"></i>';
                     }
 
                     imagePill = `
@@ -2075,7 +2109,7 @@ function filterAndRenderArticles() {
                                 href="${art.link}" 
                                 target="_blank" 
                                 rel="noopener noreferrer"
-                                onclick="markArticleAsRead(allArticles[${index}])"
+                                onclick="markArticleAsRead(allArticles[${globalIndex}])"
                                 class="inline-flex items-center space-x-1 text-slate-400 hover:text-white font-medium bg-slate-900 hover:bg-slate-800 border border-slate-800 px-2.5 py-1.5 rounded-lg transition shadow-sm text-xs"
                                 title="ចូលទៅកាន់គេហទំព័រកាសែតដើម"
                             >
@@ -2105,20 +2139,40 @@ function filterAndRenderArticles() {
 
         function setCategory(cat) {
             currentCategory = cat;
-            document.querySelectorAll('.cat-btn').forEach(btn => {
+            if (bgScrapePollTimer) {
+                clearTimeout(bgScrapePollTimer);
+                bgScrapePollTimer = null;
+            }
+
+            const secSubSet = new Set(['ukraine', 'middle_east', 'sudan', 'myanmar', 'thailand', 'nuclear']);
+            document.querySelectorAll('.cat-btn[data-cat]').forEach(btn => {
                 const bCat = btn.getAttribute('data-cat');
-                if (bCat === cat || (cat in {'ukraine':1, 'middle_east':1, 'sudan':1, 'myanmar':1, 'thailand':1, 'nuclear':1} && bCat === 'security')) {
-                    btn.className = "cat-btn active px-3.5 py-1.5 rounded-lg text-sm font-medium transition whitespace-nowrap bg-red-600 text-white flex items-center space-x-1.5 shadow-sm";
+                if (bCat === 'videos') return;
+                const isActive = (bCat === cat) || (bCat === 'security' && secSubSet.has(cat));
+                if (isActive) {
+                    btn.className = "cat-btn active relative px-3.5 py-1.5 rounded-lg text-sm font-medium transition whitespace-nowrap bg-red-600 text-white flex items-center space-x-1.5 shadow-sm";
+                } else if (bCat === 'security') {
+                    btn.className = "cat-btn relative px-3.5 py-1.5 rounded-lg text-sm font-medium transition whitespace-nowrap text-amber-400 hover:bg-slate-800 hover:text-amber-300 flex items-center space-x-1.5 border border-amber-500/30";
                 } else {
-                    btn.className = "cat-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition whitespace-nowrap text-slate-300 hover:bg-slate-800 hover:text-white flex items-center space-x-1.5";
+                    btn.className = "cat-btn relative px-3.5 py-1.5 rounded-lg text-sm font-medium transition whitespace-nowrap text-slate-300 hover:bg-slate-800 hover:text-white flex items-center space-x-1.5";
                 }
             });
 
-            // Toggle Strategy & Security Subfilters Bar
+            // Sync Strategy & Security Subfilters Bar & highlight
             const secBar = document.getElementById('security-subfilters-bar');
             if (secBar) {
-                if (cat === 'security' || ['ukraine', 'middle_east', 'sudan', 'myanmar', 'thailand', 'nuclear'].includes(cat)) {
+                if (cat === 'security' || secSubSet.has(cat)) {
                     secBar.classList.remove('hidden');
+                    document.querySelectorAll('.sec-sub-btn').forEach(b => {
+                        const subVal = b.getAttribute('data-sub');
+                        if (subVal === cat) {
+                            b.className = "sec-sub-btn active px-2.5 py-1 rounded-md font-medium transition bg-red-600 text-white shrink-0 shadow-sm flex items-center space-x-1";
+                        } else if (subVal === 'nuclear') {
+                            b.className = "sec-sub-btn px-2.5 py-1 rounded-md font-medium transition text-amber-400 hover:bg-slate-800 border border-amber-500/30 shrink-0 flex items-center space-x-1";
+                        } else {
+                            b.className = "sec-sub-btn px-2.5 py-1 rounded-md font-medium transition text-slate-300 hover:bg-slate-800 hover:text-white shrink-0 flex items-center space-x-1";
+                        }
+                    });
                 } else {
                     secBar.classList.add('hidden');
                 }
@@ -2130,7 +2184,7 @@ function filterAndRenderArticles() {
                 'national': { title: 'ព័ត៌មានជាតិ និងព្រឹត្តិការណ៍សង្គមកម្ពុជា (Cambodia National News)', icon: '<img src="https://flagcdn.com/w40/kh.png" alt="KH" class="w-5 h-3.5 object-cover rounded-xs shadow-sm inline-block">' },
                 'politics': { title: 'នយោបាយ និងការទូតពិភពលោក (Global Politics & Diplomacy)', icon: '<i data-lucide="bar-chart-2" class="w-5 h-5 text-indigo-400"></i>' },
                 'economy': { title: 'សេដ្ឋកិច្ច ទីផ្សារហិរញ្ញវត្ថុ និងពាណិជ្ជកម្ម (Economy & Business)', icon: '<i data-lucide="trending-up" class="w-5 h-5 text-emerald-400"></i>' },
-                'security': { title: 'យុទ្ធសាស្ត្រ សន្តិសុខ និងសមរភូមិសង្គ្រាម (Strategy & Security)', icon: '<span class="text-base">🪖</span>' },
+                'security': { title: 'យុទ្ធសាស្ត្រ សន្តិសុខ និងសមរភូមិសង្គ្រាម (Strategy & Security)', icon: '<i data-lucide="shield-alert" class="w-5 h-5 text-amber-400"></i>' },
                 'tech': { title: 'បច្ចេកវិទ្យា បញ្ញាសិប្បនិម្មិត (AI) & នវានុវត្តន៍ (Technology & Innovation)', icon: '<i data-lucide="cpu" class="w-5 h-5 text-cyan-400"></i>' },
                 'environment': { title: 'បរិស្ថាន អាកាសធាតុ និងគ្រោះធម្មជាតិ (Environment & Climate)', icon: '<i data-lucide="leaf" class="w-5 h-5 text-lime-400"></i>' },
                 'ukraine': { title: 'សមរភូមិអ៊ុយក្រែន និងរុស្ស៊ី (Ukraine-Russia War)', icon: '<img src="https://flagcdn.com/w40/ua.png" alt="UA" class="w-5 h-3.5 object-cover rounded-xs shadow-sm inline-block">' },
@@ -2146,13 +2200,32 @@ function filterAndRenderArticles() {
                 <span>${catInfo.title}</span>
             `;
 
+            // Render instant preview from globalArticlesStore so switching tabs never flashes stale items from previous tab
+            if (globalArticlesStore && globalArticlesStore.length > 0) {
+                const secCats = new Set(['security', 'ukraine', 'middle_east', 'sudan', 'myanmar', 'nuclear', 'thailand']);
+                let preview = [];
+                if (cat === 'all') {
+                    preview = [...globalArticlesStore];
+                } else if (cat === 'security') {
+                    preview = globalArticlesStore.filter(a => secCats.has(a.category));
+                } else {
+                    preview = globalArticlesStore.filter(a => a.category === cat);
+                }
+                preview.sort((a, b) => {
+                    const aAlert = a.is_breaking_alert ? 1 : 0;
+                    const bAlert = b.is_breaking_alert ? 1 : 0;
+                    if (aAlert !== bAlert) return bAlert - aAlert;
+                    return (b.timestamp || 0) - (a.timestamp || 0);
+                });
+                allArticles = preview;
+                filterAndRenderArticles();
+                renderHeroCarousel();
+            } else {
+                allArticles = [];
+            }
+
             lucide.createIcons();
             fetchNews(false);
-        }
-
-        function showVideoTab() {
-            const videoSec = document.getElementById('video-section');
-            videoSec.scrollIntoView({ behavior: 'smooth' });
         }
 
         // Search Filter

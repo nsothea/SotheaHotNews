@@ -5902,5 +5902,299 @@
     ],
     "has_video": true,
     "video_url": "https://www.youtube.com/embed/gayEtC_HSIg"
+  },
+  "https://news.google.com/rss/articles/CBMivwFBVV95cUxPUjRyQ2FFWGwtQ09ERGN3UE1TakJSek9DZ2JDeE5pZnEtTW1mc0FpdnNvQmlOVFQySVQwVVN4Z0Y1ZjZYWThZa3QyWlUzNHpWd19STUUtQUFNMk5rVUJHTVE4TWxaU0VBRWhqWkYtbFBSVDJOaWMzbnpnQ1NteUgwMFNTcWZzSDQwdnJ2UzQ1Q0tNdmpnSU02azZkRXdMWE4xemJHc2ZBY19vdXJEUUJRNzllbUU5U3hZdjdyQmx4RQ?oc=5": {
+    "real_url": "https://www.irrawaddy.com/news/myanmars-crisis-the-world/bangladesh-confirms-talks-with-aa-over-rohingya-repatriation.html",
+    "image": "https://www.irrawaddy.com/wp-content/uploads/2026/11/Rohingya-1011261607fb.jpg",
+    "images": [
+      "https://www.irrawaddy.com/wp-content/uploads/2026/11/Rohingya-1011261607fb.jpg"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/AV1foTliRw4"
+  },
+  "https://www.cnbc.com/2026/11/10/fed-governor-waller-sees-december-hike-likely.html": {
+    "real_url": "https://www.cnbc.com/2026/11/10/fed-governor-waller-sees-december-hike-likely.html",
+    "image": "https://image.cnbcfm.com/api/v1/image/108213026-1760627921721-gettyimages-2240983942-WALLER_FED.jpeg?v=1760627950&w=1920&h=1080",
+    "images": [
+      "https://image.cnbcfm.com/api/v1/image/108213026-1760627921721-gettyimages-2240983942-WALLER_FED.jpeg?v=1760627950&w=1920&h=1080"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/7ZetAS_xzyg"
+  },
+  "https://news.google.com/rss/articles/CBMigwFBVV95cUxOdVdORGUzSXZqX3lyWG91Z051MmJsbExiTHotVnAyMnV3b0FNeDBuWlgtMDdINW50Y1I2WGlIS3hHX3pfSzU1eEtKR1pfejlEdGQ4QUFqM28yeEt5bWNpSlZpQTlha3NqZ0NxY0xFNTNtdDJKU2gzbnRkQTl6S1BZbEZaVQ?oc=5": {
+    "real_url": "https://www.nytimes.com/2026/11/09/us/politics/democrats-trump-ai-nvidia.html",
+    "image": "https://static01.nyt.com/images/2026/11/09/multimedia/09dc-spy-chip-01-hmzq/09dc-spy-chip-01-hmzq-facebookJumbo.jpg",
+    "images": [
+      "https://static01.nyt.com/images/2026/11/09/multimedia/09dc-spy-chip-01-hmzq/09dc-spy-chip-01-hmzq-facebookJumbo.jpg",
+      "https://static01.nyt.com/images/2026/11/09/multimedia/09dc-spy-chip-01-hmzq/09dc-spy-chip-01-hmzq-videoSixteenByNine3000.jpg"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/rAhth4VTCik"
+  },
+  "https://news.google.com/rss/articles/CBMimAFBVV95cUxPQkFsc0w2YTNGYVdwVUNlMnF5VVJtV21XS0FZWEQ0MGU4ejVpcTJfd2NNOEZfRDNtaTNSSWFvSlpZQlQ2SHhzYzdOdEFIbFdIc2hqUk85SHQxdG02ckJxX3U5QjhNMTJZWDh5WVdrM2F0a3V3OHRXNlpZaE0yamg3Y0RrbVRaTkFYMmRYV05lZjdHVHdzVnFYVg?oc=5": {
+    "real_url": "https://www.dw.com/en/iran-war-israel-says-it-will-hold-talks-with-lebanon-soon/live-76715205",
+    "image": "https://static.dw.com/image/76723567_6.jpg",
+    "images": [
+      "https://static.dw.com/image/76723567_6.jpg"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/gUNLwykcZkY"
+  },
+  "https://news.google.com/rss/articles/CBMikAFBVV95cUxNcjdpMlgzTnVJbUkwOFpXUWtRQnJUd29DZndWUk1vZXNLUEhNcVg3TUU5TFBncjY2djNYbHV4dlB4aUxxdFlsMW1NLUU5VWN3dGZHOFg4aGxETUl0NGx5ZWp2X3NXOG54WmlTSUl0UHpDdGlQeDRWanlkejRweTlqYV9WRk1WbVl4dkh4bU9CaWE?oc=5": {
+    "real_url": "https://apnews.com/article/stocks-markets-ai-trump-oil-d938f8e6ff42b3706e1d36e6245ec56b",
+    "image": "https://dims.apnews.com/dims4/default/dd0308c/2147483647/strip/true/crop/8412x5608+0+0/resize/1200x800!/quality/90/?url=https%3A%2F%2Fassets.apnews.com%2Fff%2Ff9%2Fe906bf07bfc49ae26f15887105a3%2F1d6789cf1ff44c3b8ad67826ffe9d295",
+    "images": [
+      "https://dims.apnews.com/dims4/default/dd0308c/2147483647/strip/true/crop/8412x5608+0+0/resize/1200x800!/quality/90/?url=https%3A%2F%2Fassets.apnews.com%2Fff%2Ff9%2Fe906bf07bfc49ae26f15887105a3%2F1d6789cf1ff44c3b8ad67826ffe9d295",
+      "https://dims.apnews.com/dims4/default/d2076aa/2147483647/strip/true/crop/8412x5605+0+1/resize/980x653!/quality/90/?url=https%3A%2F%2Fassets.apnews.com%2Fff%2Ff9%2Fe906bf07bfc49ae26f15887105a3%2F1d6789cf1ff44c3b8ad67826ffe9d295"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/Rqs6IGGRDsw"
+  },
+  "https://news.google.com/rss/articles/CBMipgFBVV95cUxOYktxZlJxRVNrdUZFRWViQjVMLUh3OGJwNGhrVFpJY2E5QTAyajNfcnFSb09rZUVkSnVMUHd4WkpsYktvZGczX05nRzVhSTdKNWtfU2hWb09IYnNQQ01tTlMwMV95YzJkbWVDMklwZ19XMC1RNmVsckpGS3FpNUpiRlUxZkVtNXk5NE5YRnpBSTI4eEhVOWxaUlBzZDlxb3p1ZVBFeHFR0gGrAUFVX3lxTFBrZzU3UXhjRlBBblFYNzJZZ3dINVFwMnpIOFQwRlJ1NmRTa3JNUGlkamJyS08wRjM5UlFuMkRJcHAtUEQxYjF3b2Yyc2E2V1hOOEhQRHRPckpidllEOHpLRG9VUTFxSUwyaE95SzNNZ0pkemQwQkNBYkZPbTBpN0ZMYTBWU25nT3FrUVNNal9Eb0lCNnJwZTVFUVVhM0dDRlMzQ1pQTF8xRTV6bw?oc=5": {
+    "real_url": "https://abcnews.com/Business/federal-reserve-expected-raise-interest-rates-time-2023/story?id=136457761",
+    "image": "https://i.abcnewsfe.com/a/fb413b31-a675-4a73-a296-9566773300fb/federal-reserve-gty-jt-241106_1730927231883_hpMain_16x9.jpg?w=1600",
+    "images": [
+      "https://i.abcnewsfe.com/a/fb413b31-a675-4a73-a296-9566773300fb/federal-reserve-gty-jt-241106_1730927231883_hpMain_16x9.jpg?w=1600"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/Cuq8pDMkGGc"
+  },
+  "https://news.google.com/rss/articles/CBMingFBVV95cUxNYTZ3d1JvYi1DS0xQUzRwMW1vU190SUxranBJV2FMdXREdURydDByQnhaNEh3N0hCbS1fM2ZRMjBSWFlpVmxpMDNnQ3RqeVF3c2pkVF9NQ2h1ME9mck84SkFIVWY4bUMtVE5Vbkswa29zT2hWZVBaZV9sc3lDbEcyS3RudGcwSUxCTGVNUmpDcG4wUDZ3RHlLVGg1dFlhd9IBowFBVV95cUxOMTY4LU9walo4V3p1aXI4VU5XaGlDZGszQ0pJdlk2b3BDZ1lFbnE0cl9FQkgtdTNKTW5ZeEpCQ2wzTHZySjE1dXd2NU9SYUprcTZCSXEtN2lIazRENExDWF9xbzJjeGI3RTNBN0tGR3Y4YmFaN0dMcXg0LUVjUHB5WWVhVmxPS1Q4QkxFTFhfRTdCSEtkYzBFdGV6WnZqZ1R0WlMw?oc=5": {
+    "real_url": "https://abcnews.com/International/russia-ukraine-us-meet-abu-dhabi-talks-trump/story?id=137970621",
+    "image": "https://i.abcnewsfe.com/a/5b2b0051-ee5a-4bcb-9527-38d46bb51e52/Ukraine-troops-DB-261110_1794295981055_hpMain_16x9.jpg?w=1600",
+    "images": [
+      "https://i.abcnewsfe.com/a/5b2b0051-ee5a-4bcb-9527-38d46bb51e52/Ukraine-troops-DB-261110_1794295981055_hpMain_16x9.jpg?w=1600"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/A2tco2E0u18"
+  },
+  "https://www.dw.com/en/iran-war-israel-says-it-will-hold-talks-with-lebanon-soon/live-76715205": {
+    "real_url": "https://www.dw.com/en/iran-war-israel-says-it-will-hold-talks-with-lebanon-soon/live-76715205",
+    "image": "https://static.dw.com/image/76723567_6.jpg",
+    "images": [
+      "https://static.dw.com/image/76723567_6.jpg"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/gUNLwykcZkY"
+  },
+  "https://www.cnbc.com/2026/11/10/nvidia-nvda-jensen-huang-affair-chinese-spy.html": {
+    "real_url": "https://www.cnbc.com/2026/11/10/nvidia-nvda-jensen-huang-affair-chinese-spy.html",
+    "image": "https://image.cnbcfm.com/api/v1/image/108374299-1791396501802-Screenshot_2026-10-07_at_20800_PM.png?v=1791396555&w=1920&h=1080",
+    "images": [
+      "https://image.cnbcfm.com/api/v1/image/108374299-1791396501802-Screenshot_2026-10-07_at_20800_PM.png?v=1791396555&w=1920&h=1080"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/fyHmRJh3cx0"
+  },
+  "https://www.cnbc.com/2026/11/10/trump-iran-war-hormuz-.html": {
+    "real_url": "https://www.cnbc.com/2026/11/10/trump-iran-war-hormuz-.html",
+    "image": "https://image.cnbcfm.com/api/v1/image/108547055-1794263170998-gettyimages-2304343966-_s014392_hlxiq8at.jpeg?v=1794263222&w=1920&h=1080",
+    "images": [
+      "https://image.cnbcfm.com/api/v1/image/108547055-1794263170998-gettyimages-2304343966-_s014392_hlxiq8at.jpeg?v=1794263222&w=1920&h=1080"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/gUNLwykcZkY"
+  },
+  "https://news.google.com/rss/articles/CBMipgFBVV95cUxQYV9hZVVCdEgxZVc0S1QzNGtXQmYxN25zTGp2eWFPQU5JNHFMZ3dDTENuYkQwRE1EUm9VRnVPTi1QN2hyU240YnZyeHd6allSczV2WUpIdlAzTHBTNkg3aDJmejc0Z2wycGZYRkZ2aEIxYnY1VlYtdTFxTExRNTBrTWtRWEtMWUo4VkxDRjVJUVBVWVNhektsaHpqcnZvTjJkSndLR1lR0gGrAUFVX3lxTE9aZDdiY0E0V1NsYjdYQlZaY3ZQdjR0QVA5QVoxa0tNTTlvMEE2QTJFRTU3X2lwVklxSXdJUGxEVl9iaU9VLW1PdW4xa0FoeHEwbXFVelVJcTBiU0lRd3N3NG82Y01PRFNmb1MtbDk3REdQOFhUSnFCZ1RqRDc0cEtpX0kzbmtiWTFUeDRjaTNDRzd5TWdQWGJIUXJLZnByTlJHYUg4YlRuUnUzUQ?oc=5": {
+    "real_url": "https://abcnews.com/Business/unrest-strait-hormuz-leading-rising-oil-gasoline-prices/story?id=130723855",
+    "image": "https://i.abcnewsfe.com/a/092fdf02-d67e-46b5-8298-15133213c3fa/hormuz-gty-er-260303_1772562009851_hpMain_16x9.jpg?w=1600",
+    "images": [
+      "https://i.abcnewsfe.com/a/092fdf02-d67e-46b5-8298-15133213c3fa/hormuz-gty-er-260303_1772562009851_hpMain_16x9.jpg?w=1600"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/rA9pp0Hmh8c"
+  },
+  "https://news.google.com/rss/articles/CBMimwFBVV95cUxNaHdWZlJsMkpuTkNlZGNkNFkxNDBLZGh2UUQyWmZReGg2Vi1VWlZqWVlaZVpIR0lGS2lSbG1wTUxWR0d2QnVOelIzald1eDNadjBZMVVKSjU5bXpDRUtzQUFiUjZMWWhlTkRQUGh2VmxYeHlLdWFJSWZIWUlsYjR6R1hNck5vZ0dWWTFYSVNpV0VUVTR5SzRTdTNqQQ?oc=5": {
+    "real_url": "https://www.irrawaddy.com/news/burma/myanmar-regime-routs-resistance-hq-on-bago-mon-border.html",
+    "image": "https://www.irrawaddy.com/wp-content/uploads/2026/11/Regime-Routs-1011261627-feat.jpg",
+    "images": [
+      "https://www.irrawaddy.com/wp-content/uploads/2026/11/Regime-Routs-1011261627-feat.jpg"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/WWsLh4-bHpI"
+  },
+  "https://techcrunch.com/2026/11/09/otter-ai-can-now-follow-conversations-across-30-languages/": {
+    "real_url": "https://techcrunch.com/2026/11/09/otter-ai-can-now-follow-conversations-across-30-languages/",
+    "image": "https://techcrunch.com/wp-content/uploads/2021/01/GettyImages-521333620.jpg?resize=1200,800",
+    "images": [
+      "https://techcrunch.com/wp-content/uploads/2021/01/GettyImages-521333620.jpg?resize=1200,800"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/-7s3nH-vx8U"
+  },
+  "https://news.google.com/rss/articles/CBMiwwFBVV95cUxPNjBuVE54TWVuQmJsZ2JGRk94bF9BQ1QxU3NMNWlfSWZKeDRHR2dhbFBlQWx6SkFucC15bjVqem1zYkpZTmIxMTQySjZRYWJ2REM3TkVlNklLRkZzQmhTMWlWdzZqSEJEcFVCM3Y0QXJvV250dGpoWDVlWlNSS3ZhX2hNaTlDd1NyWkZYcUFhOGREYm50VG8zZkJoU2F1bHVQQTdXd1hjSzRBYUV4YmxqVHIxLTBtUk8yOXJ4UW9DbndlX0U?oc=5": {
+    "real_url": "https://phnompenhpost.com/national/un-rights-envoy-urges-cambodia-to-release-detained-activists-ahead-of-francophonie-summit/",
+    "image": "https://phnompenhpost.com/wp-content/uploads/2026/11/10/6af2dffcf1dd5144447842_6af2dff8201eb017099475_image-1200x925-1.png",
+    "images": [
+      "https://phnompenhpost.com/wp-content/uploads/2026/11/10/6af2dffcf1dd5144447842_6af2dff8201eb017099475_image-1200x925-1.png"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/wSfWmL28O4Y"
+  },
+  "https://news.google.com/rss/articles/CBMizwFBVV95cUxNem9JSFdEMkNqQmxNTGhwUDFybG5fMm1obEl3T1pjMGxWbGVsSGVjUXJPS2Z5WHJ3ZHNYQ3dJaHZZbE54czZRNGpGNEItWFBpakNwd003eTZxNXJ0Ri1UNFh1dFR6MnVpR0FGSWtiQ1BqR3BEMDd1NG1sUW1KSDBIbHhSckR3WTZ4MG0wd1d0V2JrdDlfWEIyM2F2NURFYjh0TE1vM2NuNTBmVzFUX0pINWZ1eVI1cllNQzFfenp1dE5lVXJ6bmVEdTVjQV9JUEk?oc=5": {
+    "real_url": "https://www.khmertimeskh.com/502054213/cambodia-australia-strengthen-partnership-on-climate-resilience-and-water-resources-management/",
+    "image": "https://www.khmertimeskh.com/wp-content/uploads/2026/11/P12-1-3-2.jpg",
+    "images": [
+      "https://www.khmertimeskh.com/wp-content/uploads/2026/11/P12-1-3-2.jpg"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/keea707nyog"
+  },
+  "https://www.nytimes.com/live/2026/11/06/business/jobs-report-stocks-market-economy/heres-the-latest": {
+    "real_url": "https://www.nytimes.com/live/2026/11/06/business/jobs-report-stocks-market-economy/heres-the-latest",
+    "image": "https://static01.nyt.com/images/2026/11/06/multimedia/jobs-day-promo-hclb/jobs-day-promo-hclb-facebookJumbo.jpg",
+    "images": [
+      "https://static01.nyt.com/images/2026/11/06/multimedia/jobs-day-promo-hclb/jobs-day-promo-hclb-facebookJumbo.jpg",
+      "https://static01.nyt.com/images/2026/11/06/multimedia/jobs-day-promo-hclb/jobs-day-promo-hclb-videoSixteenByNine3000.jpg"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/-HaQCDXO27E"
+  },
+  "https://news.google.com/rss/articles/CBMingFBVV95cUxQUjNUa19reG9sclBZcGFjX0Z6ZmotcU9tbzZVRjFVRUFOUzI2djVYUk1NNzJHLUhMVi1MRFphQmRfVkp6YjZoQ2tGRk9FQ0V0Y1ZaVG9lRUJ3eG5ZS2t4WjJya1pMRmZGcTlPM1d3eFVyTzF6U2NfZGxRenNVNW9HRWZRZ2xqTHJ0X1NaZUVGVkxCUllTZ2ZubFNTYzQtdw?oc=5": {
+    "real_url": "https://kiripost.com/stories/amaya-kampot-wins-national-awards-for-villa-and-architectural-design",
+    "image": "https://cdn.kiripost.com/static/images/image-542.2e16d0ba.fill-960x540.jpg",
+    "images": [
+      "https://cdn.kiripost.com/static/images/image-542.2e16d0ba.fill-960x540.jpg"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/ABLAZOmJun0"
+  },
+  "https://news.google.com/rss/articles/CBMiekFVX3lxTE1XWmUwUVpfdHRsNktzeGM5MW9Ha1FtUlc2YW9VOVlzZmVSMC1WMWdpcHJMWDZSTV9wN081MnlPaHZ2YzltY1cwaHpFOWtKZEJZdGxoQ1pxbTc3dTJiQ3Y1QnZlbXhBU01hb0QyUk1YeFg1WnNyTXBHWUl3?oc=5": {
+    "real_url": "https://kiripost.com/stories/an-opportunity-to-become-a-startup-nation",
+    "image": "https://cdn.kiripost.com/static/images/image_t9moBTs.2e16d0ba.fill-960x540.png",
+    "images": [
+      "https://cdn.kiripost.com/static/images/image_t9moBTs.2e16d0ba.fill-960x540.png"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/bWuM3AzulSk"
+  },
+  "https://news.google.com/rss/articles/CBMiuAFBVV95cUxPUEZLRnVzWG1sVzhQdllyY013MTQ3anZVQzNabXQ4QUVOdG9XNHNjakJsUFBtdHdyR2NFRGpEN05sN2tDTmlHZ3V2dFNKaGR4eGw0OGZTbldoR291ZnRYd1I0QjVhSVNkeUJSLU84SUdtYVRud2FwbUwxZ3I0WmJrQmxqMzA2d2dUX0RSem02NllPclQwa0FHMkx1Um5kemhTaGVRa0dqOUlNYjE4RlBhUXFtSVdyUGZB?oc=5": {
+    "real_url": "https://grist.org/culture/2-years-after-mexico-relocated-their-climate-ravaged-community-residents-struggle-to-adapt/",
+    "image": "https://grist.org/wp-content/uploads/2026/11/El_Bosque_2594_1600x900.jpg",
+    "images": [
+      "https://grist.org/wp-content/uploads/2026/11/El_Bosque_2594_1600x900.jpg"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/kURsjOarQ7U"
+  },
+  "https://news.google.com/rss/articles/CBMihAFBVV95cUxPR281YUhncTBEU2lNMVptVzAyVzNBWkxTYTVFM3lFWE50UmlDR0NkM2xpRGhDOEJEQl9CMTNlbTRZSGItMzA4ZngteFpJQlYxZVREbklkX3FMRlNhSlBLODhFbzdnaXhWaThOZFhMUlJTbGhQZmFkTkp4a3BEZ0NoMTZWVzPSAYoBQVVfeXFMT21sZnFjb2VNSU5rajFFVDVmV1gwOGR3SUF5bVlpeHU3bHduTVYtd3k1dGRDeXRDNmYwX2s1MnR6S1pqRlhIWGZ4RzBfaGNVX1NjZl80Q3l6clNLeXVGYWJJbHFwM2gzZXB6NXhJOGQxQ2hjTzdudGVIYUZtazRDOGppS0lyXzZVamV3?oc=5": {
+    "real_url": "https://thehill.com/opinion/technology/6205531-preventing-future-ai-incidents/",
+    "image": "https://thehill.com/wp-content/uploads/sites/2/2026/11/AP26301497093157.jpg?w=1280",
+    "images": [
+      "https://thehill.com/wp-content/uploads/sites/2/2026/11/AP26301497093157.jpg?w=1280",
+      "https://thehill.com/wp-content/uploads/sites/2/2026/11/AP26301497093157.jpg?strip=1&w=640"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/Bo-wbbnUCqo"
+  },
+  "https://news.google.com/rss/articles/CBMigwFBVV95cUxOR3p6ZVB0VVFMcEYtamViZXlQRERkRW8yb3lmSkdLcXhab18xaE9fd0NDdUlVNkQ0ZDNLUFF0WXZSOERaTEhTRzNOYkV3T284X1VhdXktNjF1Ml9YNDFjWGJvSXE3OG90VWdUaW1YX2J1VkxySDdxRHAyNlFNdU85RlRvYw?oc=5": {
+    "real_url": "https://www.nytimes.com/2026/11/09/business/china-trade-surplus-trillion.html",
+    "image": "https://static01.nyt.com/images/2026/11/10/multimedia/10biz-China-trade-wmht/10biz-China-trade-wmht-facebookJumbo.jpg",
+    "images": [
+      "https://static01.nyt.com/images/2026/11/10/multimedia/10biz-China-trade-wmht/10biz-China-trade-wmht-facebookJumbo.jpg",
+      "https://static01.nyt.com/images/2026/11/10/multimedia/10biz-China-trade-wmht/10biz-China-trade-wmht-videoSixteenByNine3000.jpg"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/7Y3LFwODENg"
+  },
+  "https://news.google.com/rss/articles/CBMie0FVX3lxTE9Yd1J1SU00OFpscXphZ2p4RVJMaEU1djV6RFlTYWoyLVlMTjV3ekhTSnczdlQwQ3JKaVRtblQzMUgwSWxBSFRxOWNndG92c1ZfQ2lSXzNNM2ZjS0QzVlI4cURQZjFQeTcwZ1RpNlhYLTJESHRlZEpvQjBVTQ?oc=5": {
+    "real_url": "https://phys.org/news/2026-11-intense-storms-climate-extreme-urban.html",
+    "image": "https://scx2.b-cdn.net/gfx/news/2026/less-rain-more-intense.jpg",
+    "images": [
+      "https://scx2.b-cdn.net/gfx/news/2026/less-rain-more-intense.jpg"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/giV9RbSg9Xw"
+  },
+  "https://news.google.com/rss/articles/CBMiX0FVX3lxTFB5ajRLRzZmTUg2bXJKc0EwRHQ4UElCZ2h4REZzamJxSk9HRENjbGRfcEluOUw1Si1NNk94Tm05blg1N1lKMWowalZHUlVwVnlhZGE3TnlFUWd6R1ZhMS00?oc=5": {
+    "real_url": "https://www.nature.com/articles/s41558-026-02821-8",
+    "image": "https://media.springernature.com/m685/springer-static/image/art%3A10.1038%2Fs41558-026-02821-8/MediaObjects/41558_2026_2821_Fig1_HTML.png",
+    "images": [
+      "https://media.springernature.com/m685/springer-static/image/art%3A10.1038%2Fs41558-026-02821-8/MediaObjects/41558_2026_2821_Fig1_HTML.png",
+      "https://media.springernature.com/full/springer-static/image/art%3A10.1038%2Fs41558-026-02821-8/MediaObjects/41558_2026_2821_Fig1_HTML.png"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/clWgryikH_4"
+  },
+  "https://news.google.com/rss/articles/CBMiowFBVV95cUxPTEl3YzRpMWhlY0lsVXd5dHB4SWw5WVpjX21pUGtoMHF4a05IR1VWY1VkVi0tbndoX0tMeTFtcDA5SVd6d2FWRG9fZTNzWHBXZktHLU5GTWZza0puTzBpcXBhWmtQOXRoR3ZhUGJpS21BWWJDOHhHUXRTbUx3R19raThxUG5meUpyRDZwWHplTUZ0XzgweGtOb0UweTVoZ2V2TEFB0gGoAUFVX3lxTE9Wak1zYlF3RWpzS0MyMlhPOEhhbEFNZ1Y0QzVxb3IydmxFMDRKVHVlNWNwMWlDcXh1UFhEWEhoU3BmWUtUdHhFMlhnckgxaTEybHJOay13QVVoM3JvMHRjQ3NLUnZxTlJocUc0clgycnc5OW5CQkRZN3JkNVVzV252eVRrd2x1TWp5NC1ZMjVFd1Z0VF9YU3Nnb0xBcnR1OF9RTXNOUjdQYQ?oc=5": {
+    "real_url": "https://thehill.com/opinion/national-security/6203801-yemen-is-irans-new-front-for-regional-conquest/",
+    "image": "https://thehill.com/wp-content/uploads/sites/2/2026/11/AP21025617740301.jpg?w=1280",
+    "images": [
+      "https://thehill.com/wp-content/uploads/sites/2/2026/11/AP21025617740301.jpg?w=1280"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/dIIiDEryTng"
+  },
+  "https://news.google.com/rss/articles/CBMinAFBVV95cUxPMkJhd2dHVW84ZmUzdjdCek8zOHA5TTA5cTlfbFVOTWdpMDBTa1hLZVU1ejFiNzBFVFRGTUp0Q1JyRk1PeDJCM0JkWDJQZ3A1UkNNTm5IOWl1YUdTSmhLWEczNU1sLVlEME4yVWZHeEU5enBuY1A4RkprX0t0U2dvbUFUVnJSTW5LeGFoZFY4WFBhU2pHZFVNejRoaHQ?oc=5": {
+    "real_url": "https://www.businessinsider.com/russian-deaths-ukraine-war-400000-leaked-hackers-rosstat-2026-11",
+    "image": "https://i.insider.com/6af2bbc18f37e8e0b5babafc?width=1200&format=jpeg",
+    "images": [
+      "https://i.insider.com/6af2bbc18f37e8e0b5babafc?width=1200&format=jpeg"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/hga7pFusjVc"
+  },
+  "https://english.dvb.no/myanmar-lobbies-us-to-invest-in-its-rare-earths-sector-dominated-by-china/": {
+    "real_url": "https://english.dvb.no/myanmar-lobbies-us-to-invest-in-its-rare-earths-sector-dominated-by-china/",
+    "image": "https://english.dvb.no/wp-content/uploads/2026/11/US.jpg",
+    "images": [
+      "https://english.dvb.no/wp-content/uploads/2026/11/US.jpg"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/jTTdUkYM0mA"
+  },
+  "https://news.google.com/rss/articles/CBMitwFBVV95cUxNZ3FxUFJ5VVhEQzQ3U2VVLVJJaGlLSU5RRlc3U1g4Wkt5SXI3QW9iREhCTjZvenBZOTE4OGxqaTF0aW1nbGM3UW9ldkZvUEFQWWZjZml2VW1kQi1QNF9nWGFleTRmWThLelNHVHk5cVl2NWxhUTcwbkE0UldUZnQ1Wnp0OHhfcDRxLXIydThadTZpZnNzNFhaQ3hIWUxjbFlpVVRyVDl6aTRNN0U2a0hqTXNLQnN3Y3c?oc=5": {
+    "real_url": "https://www.khmertimeskh.com/502053697/how-thailand-became-the-centre-for-looting-and-trading-of-cambodian-antiques/",
+    "image": "https://www.khmertimeskh.com/wp-content/uploads/2026/11/83847-1.jpg",
+    "images": [
+      "https://www.khmertimeskh.com/wp-content/uploads/2026/11/83847-1.jpg"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/NrVRLcWDw-s"
+  },
+  "https://english.dvb.no/military-recaptures-strategic-village-along-magway-chin-corridor/": {
+    "real_url": "https://english.dvb.no/military-recaptures-strategic-village-along-magway-chin-corridor/",
+    "image": "https://english.dvb.no/wp-content/uploads/2026/11/6309732568068199296.jpg",
+    "images": [
+      "https://english.dvb.no/wp-content/uploads/2026/11/6309732568068199296.jpg"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/-pNFpsLMjRI"
+  },
+  "https://english.dvb.no/what-does-the-rohingya-crisis-can-only-be-resolved-in-myanmar-really-mean/": {
+    "real_url": "https://english.dvb.no/what-does-the-rohingya-crisis-can-only-be-resolved-in-myanmar-really-mean/",
+    "image": "https://english.dvb.no/wp-content/uploads/2026/10/U-Shwe-Maung-in-Myanmar-Parliament.jpg",
+    "images": [
+      "https://english.dvb.no/wp-content/uploads/2026/10/U-Shwe-Maung-in-Myanmar-Parliament.jpg"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/cbzyQjLAgoA"
+  },
+  "https://news.google.com/rss/articles/CBMimAFBVV95cUxPRUl2YkZ1RkNuRVlUS2xPR2xZYThFekk0TmhtUEdCOGhWNTMzdG4tZWFaMmgxb0s3RnJ0TzB3SENpVTlPYmtoVTdhdERubHNPemRqbWRDMG9ldjlHNDNwRjNjclBDMG1iZVlBUjMzdnhVc0Z1V1hfMldscVZHbWs0WnlpTmpmTmZ1MlJfS0wzaU1LS21SaldNVA?oc=5": {
+    "real_url": "https://www.khmertimeskh.com/502053763/cambodia-sharpens-national-budget-priorities-for-2027/",
+    "image": "https://www.khmertimeskh.com/wp-content/uploads/2026/11/01-Front-page-1.jpg",
+    "images": [
+      "https://www.khmertimeskh.com/wp-content/uploads/2026/11/01-Front-page-1.jpg"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/GbI96kSn478"
+  },
+  "https://news.google.com/rss/articles/CBMiuwFBVV95cUxQSHVRamVrSjRaNUY3a2pROGJaV2ZGNzJmYm5DNW00bm5YRjJkTHFCNnEzbE9oelktVnhFd0NzdHNaUTdCYWI0MExrNlkyOXppVFd1SXc3cHA3VFVva3ZKbWpBSlNXZnRnaGxuOGlsX3hIbWVWSkFuajA2aFo3WUNtbGRFU0xuZGZITDZRYXpuWWZNaFZnUWpMYk9WZDhqck1hVWJCblNIWUxOSVltbzNYLXY5azQ2MDQzdU8w?oc=5": {
+    "real_url": "https://phnompenhpost.com/business/cambodian-product-exhibition-aims-to-connect-local-manufacturers-with-wider-markets/",
+    "image": "https://phnompenhpost.com/wp-content/uploads/2026/03/the-phnom-penh-post-white.png",
+    "images": [
+      "https://phnompenhpost.com/wp-content/uploads/2026/03/the-phnom-penh-post-white.png"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/ONzcaVAX584"
+  },
+  "https://news.google.com/rss/articles/CBMivwFBVV95cUxQQUJYS1hXNkt5UUs3VDAtUEJiNlgwUzFiT3BOWUtnMldMZlFQQW8zSkZHdkJZd2JIMzdrdGRvQ2l5TlI3eENZdmhsNE5aM2JxX3dXaUJiRlVPOUJUTDRsYmI1YnM1REowbzdoTFRFU0tPejg5NU5paGhRYkxKR29lemtnQWJNOGtVU3FFVWdKNlYzejBtNHUxc1U2VnkzZjJmNDBHNUZZSDBkYWlXSWlYNHRWWlRxZWcwRUVQblpoNA?oc=5": {
+    "real_url": "https://phnompenhpost.com/opinion/behind-the-border-clashes-examining-the-underlying-causes-of-seemingly-endless-tensions/",
+    "image": "https://phnompenhpost.com/wp-content/uploads/2026/11/10/6af2bba236d16927675748_image.png",
+    "images": [
+      "https://phnompenhpost.com/wp-content/uploads/2026/11/10/6af2bba236d16927675748_image.png"
+    ],
+    "has_video": true,
+    "video_url": "https://www.youtube.com/embed/HzOkGxf4BII"
   }
 }

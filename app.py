@@ -202,20 +202,26 @@ DIRECT_CATEGORY_FEEDS = {
         ("https://cambojanews.com/feed/", "CamboJA News", lambda t: True)
     ],
     "politics": [
+        ("https://rss.nytimes.com/services/xml/rss/nyt/Politics.xml", "New York Times", lambda t: True),
         ("https://feeds.bbci.co.uk/news/politics/rss.xml", "BBC News", lambda t: True),
         ("https://www.theguardian.com/politics/rss", "The Guardian", lambda t: True)
     ],
     "economy": [
-        ("https://www.cnbc.com/id/100003114/device/rss/rss.html", "CNBC", lambda t: True),
-        ("https://www.theguardian.com/business/economics/rss", "The Guardian", lambda t: True)
+        ("https://www.theguardian.com/business/economics/rss", "The Guardian", lambda t: True),
+        ("https://feeds.bbci.co.uk/news/business/rss.xml", "BBC News", lambda t: True),
+        ("https://rss.nytimes.com/services/xml/rss/nyt/Economy.xml", "New York Times", lambda t: True),
+        ("https://www.cnbc.com/id/100003114/device/rss/rss.html", "CNBC", lambda t: True)
     ],
     "tech": [
+        ("https://feeds.bbci.co.uk/news/technology/rss.xml", "BBC News", lambda t: True),
+        ("https://rss.nytimes.com/services/xml/rss/nyt/Technology.xml", "New York Times", lambda t: True),
         ("https://feeds.arstechnica.com/arstechnica/index", "Ars Technica", lambda t: True),
-        ("https://feeds.bbci.co.uk/news/technology/rss.xml", "BBC News", lambda t: True)
+        ("https://techcrunch.com/feed/", "TechCrunch", lambda t: True)
     ],
     "environment": [
         ("https://www.theguardian.com/environment/rss", "The Guardian", lambda t: True),
-        ("https://feeds.bbci.co.uk/news/science_and_environment/rss.xml", "BBC News", lambda t: True)
+        ("https://feeds.bbci.co.uk/news/science_and_environment/rss.xml", "BBC News", lambda t: True),
+        ("https://rss.nytimes.com/services/xml/rss/nyt/Climate.xml", "New York Times", lambda t: True)
     ],
     "security": [
         ("https://www.defenseone.com/rss/all/", "Defense One", lambda t: True),
@@ -376,7 +382,7 @@ def extract_all_real_photos_from_item(el) -> tuple:
         if "ichef.bbci.co.uk" in url and "/240/" in url:
             url = url.replace("/240/", "/976/")
         # WordPress: strip thumbnail dimensions e.g. -300x155.jpg -> .jpg
-        elif any(d in url for d in ["irrawaddy.com", "myanmar-now.org", "dvb.no", "dabangasudan.org", "thethaiger.com", "twz.com"]):
+        elif any(d in url for d in ["irrawaddy.com", "myanmar-now.org", "dvb.no", "dabangasudan.org", "thethaiger.com", "twz.com", "khmertimeskh.com"]):
             url = re.sub(r'-\d+x\d+(\.[a-zA-Z]+)$', r'\1', url)
             clean = url.split("?")[0].lower()
 
@@ -498,6 +504,7 @@ def resolve_article_video(title_en: str, source: str = "") -> str:
 
 SUMMARY_CACHE = {}
 ARTICLES_CACHE = {"timestamp": 0, "data": []}
+_CACHE_LOCK = threading.RLock()
 
 # 7-Day (1 Week) News Database & Retention Configuration
 BAD_FALLBACK_PATTERNS = [
@@ -559,6 +566,23 @@ TRUSTED_SOURCE_PATTERNS = [
     r'\bbangkok post\b', r'\bthe nation\b', r'\bthe nation thailand\b',
     r'\bthe thaiger\b', r'\bthaipbs\b', r'\bkhaosod\b',
 
+    # Regional: Cambodia National News
+    r'\bkhmer times\b', r'\bcamboja\b', r'\bcamboja news\b', r'\bphnom penh post\b',
+    r'\bkiripost\b', r'\bcambodianess\b', r'\bfresh news\b', r'\bakp\b',
+    r'\bvoa\b', r'\bvoa cambodia\b', r'\brfi\b', r'\beac news\b',
+
+    # Politics, Business, Economy, Tech & Environment
+    r'\bcnbc\b', r'\bmarketwatch\b', r'\bforbes\b', r'\bfortune\b', r'\bbarron',
+    r'\bbusiness insider\b', r'\bnikkei\b', r'\bchannel newsasia\b', r'\bcna\b',
+    r'\bthe hill\b', r'\baxios\b', r'\bforeign policy\b', r'\bforeign affairs\b',
+    r'\bthe economist\b', r'\beconomist\b', r'\bnhk\b', r'\bkyodo\b', r'\byonhap\b',
+    r'\bars technica\b', r'\btechcrunch\b', r'\bthe verge\b', r'\bwired\b',
+    r'\bengadget\b', r'\bzdnet\b', r'\bcnet\b', r'\btechnology review\b',
+    r'\bbleepingcomputer\b', r'\bthe hacker news\b', r'\brest of world\b', r'\bventurebeat\b',
+    r'\bnature\b', r'\bscientific american\b', r'\bnew scientist\b', r'\bmongabay\b',
+    r'\bcarbon brief\b', r'\binside climate news\b', r'\bnoaa\b', r'\bnasa\b',
+    r'\bgrist\b', r'\bphys\.org\b', r'\blive science\b',
+
     # Regional: Sudan & Africa
     r'\bradio dabanga\b', r'\bdabanga sudan\b', r'\bsudan tribune\b',
     r'\ballafrica\b', r'\bafrican arguments\b'
@@ -579,6 +603,18 @@ TRUSTED_DOMAIN_PATTERNS = [
     r'aa\.com\.tr', r'lorientlejour\.com', r'thenationalnews\.com', r'iranintl\.com', r'arabnews\.com',
     r'irrawaddy\.com', r'myanmar-now\.org', r'dvb\.no', r'mizzima\.com', r'frontiermyanmar\.net',
     r'bangkokpost\.com', r'nationthailand\.com', r'thethaiger\.com', r'thaipbsworld\.com', r'khaosodenglish\.com',
+    r'khmertimeskh\.com', r'cambojanews\.com', r'phnompenhpost\.com', r'kiripost\.com',
+    r'cambodianess\.com', r'freshnewsasia\.com', r'akp\.gov\.kh', r'eacnews\.asia', r'voacambodia\.com',
+    r'cnbc\.com', r'marketwatch\.com', r'forbes\.com', r'fortune\.com', r'barrons\.com',
+    r'businessinsider\.com', r'nikkei\.com', r'channelnewsasia\.com', r'thehill\.com',
+    r'axios\.com', r'foreignpolicy\.com', r'foreignaffairs\.com', r'economist\.com',
+    r'nhk\.or\.jp', r'kyodonews\.net', r'yna\.co\.kr',
+    r'arstechnica\.com', r'techcrunch\.com', r'theverge\.com', r'wired\.com',
+    r'engadget\.com', r'zdnet\.com', r'cnet\.com', r'technologyreview\.com',
+    r'bleepingcomputer\.com', r'thehackernews\.com', r'restofworld\.org', r'venturebeat\.com',
+    r'nature\.com', r'scientificamerican\.com', r'newscientist\.com', r'mongabay\.com',
+    r'carbonbrief\.org', r'insideclimatenews\.org', r'noaa\.gov', r'nasa\.gov',
+    r'grist\.org', r'phys\.org', r'livescience\.com',
     r'dabangasudan\.org', r'sudantribune\.com', r'allafrica\.com'
 ]
 
@@ -713,25 +749,112 @@ def get_source_score(article: dict) -> int:
         score += 5
     if len(article.get("summary_kh", "")) > 60:
         score += 2
+    cat = (article.get("category") or "").strip()
+    if cat and cat != "all":
+        score += 1
+    if article.get("is_breaking_alert"):
+        score += 20
     return score
 
 def deduplicate_news_cluster(articles_list: list) -> list:
-    """Clustering deduplication: keeps only 1 authoritative version of any syndicated wire news story."""
+    """Fast O(N) inverted-index clustering deduplication: keeps only 1 authoritative version of any syndicated story."""
     if not articles_list:
         return []
+
+    sorted_arts = sorted(articles_list, key=lambda a: -float(a.get("timestamp", 0) or 0))
     unique_articles = []
-    for art in sorted(articles_list, key=lambda a: -float(a.get("timestamp", 0) or 0)):
+    unique_meta = []  # (link, k_en, kh, tokens, nums, score)
+    seen_links = {}
+    seen_k = {}
+    seen_kh = {}
+    token_index = {}
+
+    def _build_meta(art: dict):
+        link = (art.get("link") or "").strip()
+        ct = clean_title(art.get("title_en") or "").lower()
+        k_en = re.sub(r'[^a-zA-Z0-9]', '', ct)
+        kh = re.sub(r'\s+', '', art.get("title_kh") or "")
+        if len(kh) <= 15:
+            kh = ""
+        tokens = get_story_tokens(art.get("title_en") or "")
+        nums = set(re.findall(r'\d+', ct)) if tokens else set()
+        return (link, k_en, kh, tokens, nums, get_source_score(art))
+
+    def _index_at(idx: int, meta: tuple):
+        link, k_en, kh, tokens, _, _ = meta
+        if link:
+            seen_links[link] = idx
+        if k_en:
+            seen_k[k_en] = idx
+        if kh:
+            seen_kh[kh] = idx
+        for tok in tokens:
+            bucket = token_index.get(tok)
+            if bucket is None:
+                token_index[tok] = {idx}
+            else:
+                bucket.add(idx)
+
+    def _unindex_at(idx: int, old_meta: tuple):
+        link, k_en, kh, tokens, _, _ = old_meta
+        if link and seen_links.get(link) == idx:
+            seen_links.pop(link, None)
+        if k_en and seen_k.get(k_en) == idx:
+            seen_k.pop(k_en, None)
+        if kh and seen_kh.get(kh) == idx:
+            seen_kh.pop(kh, None)
+        for tok in tokens:
+            bucket = token_index.get(tok)
+            if bucket is not None:
+                bucket.discard(idx)
+
+    for art in sorted_arts:
+        meta = _build_meta(art)
+        link, k_en, kh, tokens, nums, score = meta
         found_idx = -1
-        for i, existing in enumerate(unique_articles):
-            if are_similar_stories(art, existing):
-                found_idx = i
-                break
+
+        if link and link in seen_links:
+            found_idx = seen_links[link]
+        elif k_en and k_en in seen_k:
+            found_idx = seen_k[k_en]
+        elif kh and kh in seen_kh:
+            found_idx = seen_kh[kh]
+        elif len(tokens) >= 3:
+            cand_counts = {}
+            for tok in tokens:
+                bucket = token_index.get(tok)
+                if bucket:
+                    for idx in bucket:
+                        cand_counts[idx] = cand_counts.get(idx, 0) + 1
+            for idx in sorted(cand_counts):
+                if cand_counts[idx] < 2:
+                    continue
+                ex_meta = unique_meta[idx]
+                ex_tokens = ex_meta[3]
+                if len(ex_tokens) < 3:
+                    continue
+                overlap_cnt = cand_counts[idx]
+                union_cnt = len(tokens) + len(ex_tokens) - overlap_cnt
+                jaccard = overlap_cnt / union_cnt if union_cnt else 0.0
+                if nums and ex_meta[4] and (nums & ex_meta[4]) and overlap_cnt >= 3 and jaccard >= 0.28:
+                    found_idx = idx
+                    break
+                if jaccard >= 0.42 or overlap_cnt >= 5:
+                    found_idx = idx
+                    break
+
         if found_idx == -1:
+            new_idx = len(unique_articles)
             unique_articles.append(art)
+            unique_meta.append(meta)
+            _index_at(new_idx, meta)
         else:
-            existing = unique_articles[found_idx]
-            if get_source_score(art) > get_source_score(existing):
+            if score > unique_meta[found_idx][5]:
+                _unindex_at(found_idx, unique_meta[found_idx])
                 unique_articles[found_idx] = art
+                unique_meta[found_idx] = meta
+                _index_at(found_idx, meta)
+
     return unique_articles
 
 def load_news_database() -> list:
@@ -789,8 +912,10 @@ def save_news_database(articles: list):
 # Load existing database immediately on module import
 _initial_db = load_news_database()
 if _initial_db:
-    ARTICLES_CACHE["data"] = _initial_db
-    ARTICLES_CACHE["timestamp"] = time.time()
+    _max_ts = max(float(a.get("timestamp", 0) or 0) for a in _initial_db)
+    with _CACHE_LOCK:
+        ARTICLES_CACHE["data"] = _initial_db
+        ARTICLES_CACHE["timestamp"] = min(time.time(), _max_ts) if _max_ts > 0 else 0
 
 def refine_journalistic_khmer(text: str) -> str:
     """Polishes machine-translated phrases into natural, elegant journalistic Khmer."""
@@ -1332,7 +1457,7 @@ def fetch_category_news(category_key: str, count: int = 12):
                     direct_added += 1
                     if feed_added >= 4:
                         break
-            if direct_added >= 8:
+            if direct_added >= 12:
                 break
         except Exception as e:
             print(f"[!] Direct feed error for {source_name}: {e}", file=sys.stderr)
@@ -1445,6 +1570,14 @@ def fetch_category_news(category_key: str, count: int = 12):
 _NEWS_SCRAPE_LOCK = threading.Lock()
 _IS_NEWS_SCRAPING = False
 _CAT_LAST_SCRAPE = {}
+with _CACHE_LOCK:
+    for _a in (ARTICLES_CACHE.get("data") or []):
+        _c = _a.get("category")
+        _t = float(_a.get("timestamp", 0) or 0)
+        if _c and _t > _CAT_LAST_SCRAPE.get(_c, 0):
+            _CAT_LAST_SCRAPE[_c] = _t
+    if ARTICLES_CACHE.get("timestamp", 0):
+        _CAT_LAST_SCRAPE["all"] = float(ARTICLES_CACHE["timestamp"])
 
 def _execute_full_news_scrape(target_category: str = "all") -> list:
     """Performs full background scraping pipeline, merges with alerts, enforces 7-day retention, and updates ARTICLES_CACHE and news_database.json."""
@@ -1474,19 +1607,25 @@ def _execute_full_news_scrape(target_category: str = "all") -> list:
                 if res_items:
                     all_articles.extend(res_items)
                     # Progressive cache merge so visitors immediately see fresh today news within seconds of wake-up
-                    existing_snap = ARTICLES_CACHE.get("data", []) or []
-                    prog_pool = deduplicate_news_cluster(res_items + list(existing_snap))
+                    with _CACHE_LOCK:
+                        existing_snap = list(ARTICLES_CACHE.get("data", []) or [])
+                    prog_pool = deduplicate_news_cluster(res_items + existing_snap)
                     prog_pool.sort(key=lambda x: float(x.get("timestamp", 0)), reverse=True)
-                    ARTICLES_CACHE["data"] = prog_pool
+                    with _CACHE_LOCK:
+                        ARTICLES_CACHE["data"] = prog_pool
             except Exception as e:
                 print(f"[!] Worker error ({cat_k}): {e}", file=sys.stderr)
         
     if target_category != "all":
-        existing_others = [a for a in ARTICLES_CACHE.get("data", []) if a.get("category") != target_category]
+        with _CACHE_LOCK:
+            existing_others = [a for a in (ARTICLES_CACHE.get("data", []) or []) if a.get("category") != target_category]
         all_articles.extend(existing_others)
 
     # Merge newly scraped articles with existing historical articles so no past stories are dropped
-    existing_historical = ARTICLES_CACHE.get("data", []) or load_news_database()
+    with _CACHE_LOCK:
+        existing_historical = list(ARTICLES_CACHE.get("data", []) or [])
+    if not existing_historical:
+        existing_historical = load_news_database()
     combined_pool = all_articles + (existing_historical if isinstance(existing_historical, list) else [])
     
     # Strictly deduplicate across all categories using intelligent news cluster deduplication
@@ -1620,11 +1759,14 @@ def _execute_full_news_scrape(target_category: str = "all") -> list:
     deduped.sort(key=lambda x: float(x.get("timestamp", 0)), reverse=True)
 
     if deduped:
-        ARTICLES_CACHE["data"] = deduped
-        ARTICLES_CACHE["timestamp"] = time.time()
-        _CAT_LAST_SCRAPE[target_category] = ARTICLES_CACHE["timestamp"]
+        done_ts = time.time()
+        with _CACHE_LOCK:
+            ARTICLES_CACHE["data"] = deduped
+            ARTICLES_CACHE["timestamp"] = done_ts
+        _CAT_LAST_SCRAPE[target_category] = done_ts
         if target_category == "all":
-            _CAT_LAST_SCRAPE["all"] = ARTICLES_CACHE["timestamp"]
+            for k_cat in CONFLICT_CATEGORIES:
+                _CAT_LAST_SCRAPE[k_cat] = done_ts
         save_news_database(deduped)
     return deduped
 
@@ -1643,7 +1785,8 @@ def trigger_background_news_refresh(target_category: str = "all") -> bool:
         except Exception as e:
             print(f"[!] Background news refresh error: {e}", file=sys.stderr)
         finally:
-            _IS_NEWS_SCRAPING = False
+            with _NEWS_SCRAPE_LOCK:
+                _IS_NEWS_SCRAPING = False
 
     t = threading.Thread(target=_worker, daemon=True, name="BackgroundNewsRefresher")
     t.start()
@@ -1657,22 +1800,30 @@ def get_all_cached_news(force_refresh: bool = False, target_category: str = "all
     3. Triggers background updates automatically when cache exceeds 180 seconds or upon force_refresh.
     """
     now = time.time()
-    cached = ARTICLES_CACHE.get("data")
+    with _CACHE_LOCK:
+        cached = list(ARTICLES_CACHE.get("data") or [])
+        cache_ts = float(ARTICLES_CACHE.get("timestamp", 0) or 0)
     
     # 1. Memory Cache Hit: Return immediately!
     if cached and len(cached) > 0:
-        cache_age = now - ARTICLES_CACHE.get("timestamp", 0)
+        cache_age = now - cache_ts
         cat_age = now - _CAT_LAST_SCRAPE.get(target_category, 0)
         day_cutoff = now - 86400
         needs_today_fill = False
-        if target_category != "all" and cat_age > 45:
-            if target_category == "security":
+        if cat_age > 45:
+            if target_category == "all":
+                recent_total = sum(1 for a in cached if float(a.get("timestamp", 0)) >= day_cutoff)
+                if recent_total < 5:
+                    needs_today_fill = True
+            elif target_category == "security":
                 sec_set = {"security", "ukraine", "middle_east", "sudan", "myanmar", "nuclear", "thailand"}
                 recent_in_cat = sum(1 for a in cached if a.get("category") in sec_set and float(a.get("timestamp", 0)) >= day_cutoff)
+                if recent_in_cat < 3:
+                    needs_today_fill = True
             else:
                 recent_in_cat = sum(1 for a in cached if a.get("category") == target_category and float(a.get("timestamp", 0)) >= day_cutoff)
-            if recent_in_cat < 3:
-                needs_today_fill = True
+                if recent_in_cat < 3:
+                    needs_today_fill = True
         if force_refresh or cache_age > 180 or (target_category != "all" and cat_age > 180) or needs_today_fill:
             trigger_background_news_refresh(target_category)
         return cached
@@ -1680,8 +1831,10 @@ def get_all_cached_news(force_refresh: bool = False, target_category: str = "all
     # 2. Disk Database Hit: Load from news_database.json and return immediately!
     disk_db = load_news_database()
     if disk_db and len(disk_db) > 0:
-        ARTICLES_CACHE["data"] = disk_db
-        ARTICLES_CACHE["timestamp"] = now
+        max_ts = max(float(a.get("timestamp", 0) or 0) for a in disk_db)
+        with _CACHE_LOCK:
+            ARTICLES_CACHE["data"] = disk_db
+            ARTICLES_CACHE["timestamp"] = min(now, max_ts) if max_ts > 0 else 0
         trigger_background_news_refresh(target_category)
         return disk_db
 
@@ -1746,7 +1899,8 @@ def api_news_speech():
     
     article = None
     if link or title:
-        all_articles = ARTICLES_CACHE.get("data", [])
+        with _CACHE_LOCK:
+            all_articles = list(ARTICLES_CACHE.get("data", []) or [])
         for a in all_articles:
             if link and a.get("link", "").strip() == link:
                 article = a
@@ -1826,7 +1980,8 @@ def api_alerts():
     alerts = alert_watcher.get_recent_alerts(limit=limit)
     
     # Also integrate top breaking news from the live news cache
-    cached_articles = ARTICLES_CACHE.get("data", [])
+    with _CACHE_LOCK:
+        cached_articles = list(ARTICLES_CACHE.get("data", []) or [])
     seen_links = set(a.get("link", "").strip() for a in alerts if a.get("link"))
     seen_titles = set(re.sub(r'[^a-zA-Z0-9\u1780-\u17ff]', '', (a.get("title_en") or a.get("title_kh") or "").lower()) for a in alerts)
     
@@ -2050,7 +2205,8 @@ def api_admin_clear_cache():
     """Forces cache refresh (admin only)."""
     if not is_admin_authenticated():
         return jsonify({"status": "error", "message": "Unauthorized"}), 401
-    ARTICLES_CACHE["timestamp"] = 0
+    with _CACHE_LOCK:
+        ARTICLES_CACHE["timestamp"] = 0
     threading.Thread(target=get_all_cached_news, kwargs={"force_refresh": True}, daemon=True).start()
     return jsonify({"status": "success", "message": "បានសម្អាត Cache និងកំពុងទាញយកព័ត៌មានថ្មី..."})
 
@@ -2059,7 +2215,8 @@ def on_alert_received(alert_record):
     try:
         t_en = alert_record.get('title_en', '')
         print(f"[★] Instant Notification Sync: {t_en[:60]}")
-        ARTICLES_CACHE["timestamp"] = 0
+        with _CACHE_LOCK:
+            ARTICLES_CACHE["timestamp"] = 0
         # Re-fetch immediately in background thread so ARTICLES_CACHE is fresh with the new alert
         threading.Thread(target=get_all_cached_news, kwargs={"force_refresh": True}, daemon=True).start()
     except Exception as e:
@@ -2095,6 +2252,7 @@ def pre_warm_top_articles_audio(limit: int = 3):
 def continuous_news_updater_worker(interval_seconds: int = 180):
     """Runs in background continuously even when browser is closed.
     Scrapes fresh news, translates, summarizes, downloads media, and enforces strict 7-day retention."""
+    global _IS_NEWS_SCRAPING
     is_render = bool(os.environ.get("RENDER"))
     print(f"[*] Continuous Background News Updater started (Interval: {interval_seconds}s, Retention: 7 days, Render: {is_render})!")
     
@@ -2104,16 +2262,28 @@ def continuous_news_updater_worker(interval_seconds: int = 180):
 
     while True:
         try:
-            now_str = datetime.datetime.now().strftime("%H:%M:%S")
-            print(f"[{now_str}] [Continuous Background News Engine] Scraping feeds & updating 7-day news database...")
-            _execute_full_news_scrape(target_category="all")
-            # Only pre-warm audio locally; on Render free tier (512MB RAM), skip to avoid OOM kills!
-            if not is_render:
-                threading.Thread(target=pre_warm_top_articles_audio, kwargs={"limit": 3}, daemon=True, name="AudioPreWarmer").start()
-            try:
-                alert_watcher.prune_expired_alerts(max_age_days=7)
-            except Exception:
-                pass
+            acquired = False
+            with _NEWS_SCRAPE_LOCK:
+                if not _IS_NEWS_SCRAPING:
+                    _IS_NEWS_SCRAPING = True
+                    acquired = True
+            if acquired:
+                try:
+                    now_str = datetime.datetime.now().strftime("%H:%M:%S")
+                    print(f"[{now_str}] [Continuous Background News Engine] Scraping feeds & updating 7-day news database...")
+                    _execute_full_news_scrape(target_category="all")
+                finally:
+                    with _NEWS_SCRAPE_LOCK:
+                        _IS_NEWS_SCRAPING = False
+                # Only pre-warm audio locally; on Render free tier (512MB RAM), skip to avoid OOM kills!
+                if not is_render:
+                    threading.Thread(target=pre_warm_top_articles_audio, kwargs={"limit": 3}, daemon=True, name="AudioPreWarmer").start()
+                try:
+                    alert_watcher.prune_expired_alerts(max_age_days=7)
+                except Exception:
+                    pass
+            else:
+                print("[*] Skipping scheduled background scrape because a scrape is already active.")
         except Exception as e:
             print(f"[!] Background news updater exception: {e}", file=sys.stderr)
         time.sleep(interval_seconds)
