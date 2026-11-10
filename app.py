@@ -202,7 +202,7 @@ DIRECT_CATEGORY_FEEDS = {
         ("https://cambojanews.com/feed/", "CamboJA News", lambda t: True)
     ],
     "politics": [
-        ("https://www.france24.com/en/tag/politics/rss", "France 24", lambda t: True),
+        ("https://feeds.bbci.co.uk/news/politics/rss.xml", "BBC News", lambda t: True),
         ("https://www.theguardian.com/politics/rss", "The Guardian", lambda t: True)
     ],
     "economy": [
@@ -211,7 +211,7 @@ DIRECT_CATEGORY_FEEDS = {
     ],
     "tech": [
         ("https://feeds.arstechnica.com/arstechnica/index", "Ars Technica", lambda t: True),
-        ("https://www.theverge.com/rss/index.xml", "The Verge", lambda t: True)
+        ("https://feeds.bbci.co.uk/news/technology/rss.xml", "BBC News", lambda t: True)
     ],
     "environment": [
         ("https://www.theguardian.com/environment/rss", "The Guardian", lambda t: True),
@@ -893,6 +893,9 @@ def translate_to_khmer(text: str) -> str:
         if len(parts[1]) < 35:
             clean_text = parts[0].strip()
 
+    if any("\u1780" <= ch <= "\u17ff" for ch in clean_text):
+        return clean_text
+
     if clean_text in TRANSLATION_CACHE and TRANSLATION_CACHE[clean_text]:
         return TRANSLATION_CACHE[clean_text]
     if text in TRANSLATION_CACHE and TRANSLATION_CACHE[text]:
@@ -1160,6 +1163,73 @@ def generate_khmer_summary(title_en: str, source: str, category_key: str) -> str
         )
         summary = f"{p1}\n\n{p2}\n\n{p3}"
 
+    elif category_key == 'national':
+        p1 = (
+            f"យោងតាមសេចក្តីរាយការណ៍ពី {source} ព្រឹត្តិការណ៍ព័ត៌មានជាតិសំខាន់នៅកម្ពុជា៖ «{kh_title}»។ "
+            f"សេចក្តីរាយការណ៍បានបង្ហាញពីការយកចិត្តទុកដាក់ខ្ពស់របស់ស្ថាប័នពាក់ព័ន្ធ អាជ្ញាធរមូលដ្ឋាន និងសាធារណជនទូទាំងប្រទេសលើការអភិវឌ្ឍសង្គម សេដ្ឋកិច្ច និងសុខុមាលភាពប្រជាពលរដ្ឋ។ "
+            f"ការវិវត្តថ្មីនេះឆ្លុះបញ្ចាំងពីដំណើរការកែទម្រង់ និងការជំរុញវិស័យគន្លឹះក្នុងប្រទេសដើម្បីលើកកម្ពស់កម្រិតជីវភាព និងសន្តិសុខសង្គម។"
+        )
+        p2 = (
+            f"ក្រសួង និងស្ថាប័នជំនាញពាក់ព័ន្ធកំពុងបន្តតាមដាន និងអនុវត្តវិធានការជាក់ស្តែងដើម្បីធានាប្រសិទ្ធភាពការងារ និងតម្លាភាពជូនប្រជាពលរដ្ឋ។ "
+            f"ការចូលរួមសហការពីវិស័យឯកជន និងដៃគូអភិវឌ្ឍន៍អន្តរជាតិ ក៏ជាកត្តាជំរុញដ៏សំខាន់ផងដែរ។"
+        )
+        p3 = (
+            f"ប្រជាពលរដ្ឋ និងអ្នកតាមដានសង្គមរំពឹងថា ជំហានថ្មីៗទាំងនេះនឹងនាំមកនូវផលប្រយោជន៍ជាក់ស្តែង និងនិរន្តរភាពសម្រាប់ការអភិវឌ្ឍជាតិកម្ពុជានាពេលខាងមុខ។"
+        )
+        summary = f"{p1}\n\n{p2}\n\n{p3}"
+
+    elif category_key == 'politics':
+        p1 = (
+            f"យោងតាមសេចក្តីរាយការណ៍ពី {source} ការវិវត្តនយោបាយ និងការទូតអន្តរជាតិដ៏សំខាន់៖ «{kh_title}»។ "
+            f"ព្រឹត្តិការណ៍នេះកំពុងទាក់ទាញការចាប់អារម្មណ៍ពីបណ្តាប្រទេសមហាអំណាច អ្នកបង្កើតគោលនយោបាយ និងអ្នកវិភាគនយោបាយពិភពលោក ខណៈដែលតុល្យភាពអំណាច និងទំនាក់ទំនងការទូតកំពុងមានការផ្លាស់ប្តូរយ៉ាងឆាប់រហ័ស។"
+        )
+        p2 = (
+            f"មន្ត្រីជាន់ខ្ពស់ និងគណបក្សពាក់ព័ន្ធបានបញ្ចេញទស្សនៈ និងជំហរនយោបាយផ្សេងៗគ្នាជុំវិញគោលនយោបាយថ្មី កិច្ចព្រមព្រៀងអន្តរជាតិ និងការរៀបចំយុទ្ធសាស្ត្រគ្រប់គ្រងរដ្ឋ។"
+        )
+        p3 = (
+            f"អ្នកសង្កេតការណ៍វាយតម្លៃថា លទ្ធផលនៃការវិវត្តនយោបាយនេះនឹងជះឥទ្ធិពលដោយផ្ទាល់ដល់ទំនាក់ទំនងការទូត គោលនយោបាយពាណិជ្ជកម្ម និងស្ថិរភាពតំបន់នាពេលអនាគត។"
+        )
+        summary = f"{p1}\n\n{p2}\n\n{p3}"
+
+    elif category_key == 'economy':
+        p1 = (
+            f"យោងតាមសេចក្តីរាយការណ៍ពី {source} ព័ត៌មានសេដ្ឋកិច្ច និងទីផ្សារហិរញ្ញវត្ថុសកល៖ «{kh_title}»។ "
+            f"ការប្រែប្រួលនេះបានជះឥទ្ធិពលដល់ទំនុកចិត្តរបស់វិនិយោគិន ទីផ្សារភាគហ៊ុន តម្លៃទំនិញយុទ្ធសាស្ត្រ រួមទាំងប្រេងឆៅ និងមាសពិភពលោក។"
+        )
+        p2 = (
+            f"អ្នកសេដ្ឋកិច្ចវិទូ និងស្ថាប័នហិរញ្ញវត្ថុធំៗកំពុងវាយតម្លៃពីផលប៉ះពាល់លើអត្រាអតិផរណា គោលនយោបាយអត្រាការប្រាក់របស់ធនាគារកណ្តាល និងខ្សែសង្វាក់ផ្គត់ផ្គង់ពាណិជ្ជកម្មអន្តរជាតិ។"
+        )
+        p3 = (
+            f"វិនិយោគិន និងវិស័យធុរកិច្ចកំពុងតាមដានយ៉ាងដិតដល់ចំពោះតួលេខសេដ្ឋកិច្ច និងវិធានការជំរុញកំណើននាពេលខាងមុខ ដើម្បីកែសម្រួលផែនការវិនិយោគឱ្យស្របតាមនិន្នាការទីផ្សារ។"
+        )
+        summary = f"{p1}\n\n{p2}\n\n{p3}"
+
+    elif category_key == 'tech':
+        p1 = (
+            f"យោងតាមសេចក្តីរាយការណ៍ពី {source} វឌ្ឍនភាពបច្ចេកវិទ្យា និងនវានុវត្តន៍ថ្មី៖ «{kh_title}»។ "
+            f"ការរីកចម្រើនយ៉ាងឆាប់រហ័សនៃបញ្ញាសិប្បនិម្មិត (AI) បន្ទះឈីប Semiconductor និងសន្តិសុខសាយប័រ កំពុងផ្លាស់ប្តូរមុខមាត់ឧស្សាហកម្មបច្ចេកវិទ្យាពិភពលោកយ៉ាងខ្លាំងក្លា។"
+        )
+        p2 = (
+            f"ក្រុមហ៊ុនបច្ចេកវិទ្យាឈានមុខ និងអ្នកស្រាវជ្រាវបានបន្តប្រកួតប្រជែងអភិវឌ្ឍប្រព័ន្ធឆ្លាតវៃ និងហេដ្ឋារចនាសម្ព័ន្ធឌីជីថលថ្មីៗ ដើម្បីបង្កើនល្បឿន និងប្រសិទ្ធភាពការងារ។"
+        )
+        p3 = (
+            f"អ្នកជំនាញរំពឹងថា បច្ចេកវិទ្យាទាំងនេះនឹងបង្កើតឱកាសថ្មីៗជាច្រើនសម្រាប់សេដ្ឋកិច្ចឌីជីថល ទន្ទឹមនឹងការទាមទារឱ្យមានបទប្បញ្ញត្តិសុវត្ថិភាព និងក្រមសីលធម៌ត្រឹមត្រូវ។"
+        )
+        summary = f"{p1}\n\n{p2}\n\n{p3}"
+
+    elif category_key == 'environment':
+        p1 = (
+            f"យោងតាមសេចក្តីរាយការណ៍ពី {source} ព័ត៌មានបរិស្ថាន និងការប្រែប្រួលអាកាសធាតុ៖ «{kh_title}»។ "
+            f"របាយការណ៍វិទ្យាសាស្ត្រ និងការតាមដានអាកាសធាតុបានកត់សម្គាល់ពីការវិវត្តគួរឱ្យព្រួយបារម្ភនៃធាតុអាកាស ប្រព័ន្ធអេកូឡូស៊ី និងដំណោះស្រាយថាមពលស្អាតនៅលើពិភពលោក។"
+        )
+        p2 = (
+            f"អ្នកវិទ្យាសាស្ត្រ និងស្ថាប័នអាកាសធាតុអន្តរជាតិកំពុងជំរុញឱ្យបណ្តាប្រទេសនានាពន្លឿនការកាត់បន្ថយការបំភាយឧស្ម័នផ្ទះកញ្ចក់ និងពង្រឹងប្រព័ន្ធត្រៀមទប់ទល់នឹងគ្រោះមហន្តរាយធម្មជាតិ។"
+        )
+        p3 = (
+            f"ការការពារបរិស្ថាន និងការសម្របខ្លួនទៅនឹងអាកាសធាតុ នៅតែជាអាទិភាពចម្បងដើម្បីការពារជីវិតប្រជាពលរដ្ឋ វិស័យកសិកម្ម និងនិរន្តរភាពភពផែនដី។"
+        )
+        summary = f"{p1}\n\n{p2}\n\n{p3}"
+
     else:
         p1 = (
             f"យោងតាមសេចក្តីរាយការណ៍ពី {source} ព្រឹត្តិការណ៍សំខាន់៖ «{kh_title}»។ "
@@ -1189,10 +1259,14 @@ def fetch_category_news(category_key: str, count: int = 12):
     now_utc = datetime.datetime.now(timezone.utc)
     max_age_hours = 168.0  # Allow up to 7 days for This Week archive (168 hours)
 
-    # 1. First fetch from direct major feeds providing authentic original photos (BBC, TWZ, NYT)
+    from media_extractor import extract_real_article_media
+
+    # 1. First fetch from direct major feeds providing authentic original photos (BBC, TWZ, NYT, Khmer Times, CNBC, etc.)
     direct_sources = DIRECT_CATEGORY_FEEDS.get(category_key, [])
     direct_added = 0
     for feed_url, source_name, filter_fn in direct_sources:
+        feed_added = 0
+        feed_meta_fetches = 0
         try:
             req = urllib.request.Request(feed_url, headers=headers)
             with urllib.request.urlopen(req, timeout=6) as resp:
@@ -1213,6 +1287,15 @@ def fetch_category_news(category_key: str, count: int = 12):
                         
                     link = el.findtext("link", default="").strip()
                     real_photos, is_real, direct_video = extract_all_real_photos_from_item(el)
+                    if not real_photos and link and feed_meta_fetches < 3:
+                        feed_meta_fetches += 1
+                        media_info = extract_real_article_media(link, title)
+                        m_imgs = media_info.get("images") or ([media_info.get("image")] if media_info.get("image") else [])
+                        real_photos = [u for u in m_imgs if u and not any(bad in u.lower() for bad in BAD_FALLBACK_PATTERNS)]
+                        if not direct_video and media_info.get("video_url"):
+                            direct_video = media_info.get("video_url")
+                        if media_info.get("real_url"):
+                            link = media_info.get("real_url")
                     if not real_photos:
                         continue
                         
@@ -1245,10 +1328,11 @@ def fetch_category_news(category_key: str, count: int = 12):
                         "is_nuclear": is_nuclear,
                         "weekday_kh": KH_DAYS[pub_dt.astimezone(timezone(timedelta(hours=7))).weekday()]
                     })
+                    feed_added += 1
                     direct_added += 1
-                    if direct_added >= 4:
+                    if feed_added >= 4:
                         break
-            if direct_added >= 6:
+            if direct_added >= 8:
                 break
         except Exception as e:
             print(f"[!] Direct feed error for {source_name}: {e}", file=sys.stderr)
@@ -1360,27 +1444,42 @@ def fetch_category_news(category_key: str, count: int = 12):
 
 _NEWS_SCRAPE_LOCK = threading.Lock()
 _IS_NEWS_SCRAPING = False
+_CAT_LAST_SCRAPE = {}
 
 def _execute_full_news_scrape(target_category: str = "all") -> list:
     """Performs full background scraping pipeline, merges with alerts, enforces 7-day retention, and updates ARTICLES_CACHE and news_database.json."""
     now = time.time()
     is_render = bool(os.environ.get("RENDER"))
     all_articles = []
-    if target_category != "all" and target_category in CONFLICT_CATEGORIES:
+    if target_category == "security":
+        cats_to_fetch = ["security", "ukraine", "middle_east", "thailand", "nuclear", "myanmar", "sudan"]
+    elif target_category != "all" and target_category in CONFLICT_CATEGORIES:
         cats_to_fetch = [target_category]
     else:
-        cats_to_fetch = ["all", "ukraine", "middle_east", "sudan", "myanmar", "thailand", "nuclear"]
+        cats_to_fetch = [
+            "all", "national", "politics", "economy", "security", "tech", "environment",
+            "ukraine", "middle_east", "thailand", "nuclear", "myanmar", "sudan"
+        ]
     
     # On Render, limit category worker concurrency to 2 to stay well within 512MB RAM
     worker_count = min(2, len(cats_to_fetch)) if is_render else min(5, len(cats_to_fetch))
+    fetch_limit = 8 if is_render else 10
     with concurrent.futures.ThreadPoolExecutor(max_workers=worker_count) as executor:
-        future_to_cat = {executor.submit(fetch_category_news, k, 12): k for k in cats_to_fetch}
+        future_to_cat = {executor.submit(fetch_category_news, k, fetch_limit): k for k in cats_to_fetch}
         for future in concurrent.futures.as_completed(future_to_cat):
+            cat_k = future_to_cat[future]
             try:
                 res_items = future.result()
-                all_articles.extend(res_items)
+                _CAT_LAST_SCRAPE[cat_k] = time.time()
+                if res_items:
+                    all_articles.extend(res_items)
+                    # Progressive cache merge so visitors immediately see fresh today news within seconds of wake-up
+                    existing_snap = ARTICLES_CACHE.get("data", []) or []
+                    prog_pool = deduplicate_news_cluster(res_items + list(existing_snap))
+                    prog_pool.sort(key=lambda x: float(x.get("timestamp", 0)), reverse=True)
+                    ARTICLES_CACHE["data"] = prog_pool
             except Exception as e:
-                print(f"[!] Worker error: {e}", file=sys.stderr)
+                print(f"[!] Worker error ({cat_k}): {e}", file=sys.stderr)
         
     if target_category != "all":
         existing_others = [a for a in ARTICLES_CACHE.get("data", []) if a.get("category") != target_category]
@@ -1522,7 +1621,10 @@ def _execute_full_news_scrape(target_category: str = "all") -> list:
 
     if deduped:
         ARTICLES_CACHE["data"] = deduped
-        ARTICLES_CACHE["timestamp"] = now
+        ARTICLES_CACHE["timestamp"] = time.time()
+        _CAT_LAST_SCRAPE[target_category] = ARTICLES_CACHE["timestamp"]
+        if target_category == "all":
+            _CAT_LAST_SCRAPE["all"] = ARTICLES_CACHE["timestamp"]
         save_news_database(deduped)
     return deduped
 
@@ -1560,7 +1662,18 @@ def get_all_cached_news(force_refresh: bool = False, target_category: str = "all
     # 1. Memory Cache Hit: Return immediately!
     if cached and len(cached) > 0:
         cache_age = now - ARTICLES_CACHE.get("timestamp", 0)
-        if force_refresh or cache_age > 180:
+        cat_age = now - _CAT_LAST_SCRAPE.get(target_category, 0)
+        day_cutoff = now - 86400
+        needs_today_fill = False
+        if target_category != "all" and cat_age > 45:
+            if target_category == "security":
+                sec_set = {"security", "ukraine", "middle_east", "sudan", "myanmar", "nuclear", "thailand"}
+                recent_in_cat = sum(1 for a in cached if a.get("category") in sec_set and float(a.get("timestamp", 0)) >= day_cutoff)
+            else:
+                recent_in_cat = sum(1 for a in cached if a.get("category") == target_category and float(a.get("timestamp", 0)) >= day_cutoff)
+            if recent_in_cat < 3:
+                needs_today_fill = True
+        if force_refresh or cache_age > 180 or (target_category != "all" and cat_age > 180) or needs_today_fill:
             trigger_background_news_refresh(target_category)
         return cached
 
@@ -1680,6 +1793,7 @@ def api_news():
     return jsonify({
         "status": "success",
         "count": len(final_articles),
+        "is_scraping": bool(_IS_NEWS_SCRAPING),
         "timestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "articles": final_articles
     })

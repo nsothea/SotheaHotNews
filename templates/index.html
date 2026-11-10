@@ -1015,7 +1015,7 @@
             if (diffSec < 60) return 'ទើបចេញផ្សាយអម្បាញ់មិញ';
             if (diffMin < 60) return `${toKhmerNum(diffMin)} នាទីមុន (ម៉ោង ${khTime})`;
             if (diffHours < 24 && d.getDate() === now.getDate()) return `ថ្ងៃនេះ • ${toKhmerNum(diffHours)} ម៉ោងមុន (ម៉ោង ${khTime})`;
-            if (Math.floor(diffHours / 24) === 1 || (now.getDate() - d.getDate() === 1)) return `ម្សិលមិញ • ម៉ោង ${khTime}`;
+            if (diffHours < 48 && (Math.floor(diffHours / 24) === 1 || d.getDate() !== now.getDate())) return `ម្សិលមិញ • ម៉ោង ${khTime}`;
             return `${toKhmerNum(d.getDate())} ${KH_MONTHS[d.getMonth() + 1]} • ម៉ោង ${khTime}`;
         }
 
@@ -1126,7 +1126,7 @@
                             </span>
                             <span class="bg-slate-950/85 text-amber-300 text-[10px] sm:text-xs font-medium px-2.5 py-0.5 rounded-full border border-slate-800 backdrop-blur-md flex items-center space-x-1 shadow-sm">
                                 <i data-lucide="clock" class="w-3.5 h-3.5 text-amber-400"></i>
-                                <span>${art.pubDate_kh || formatTimeAgo(art.pubDate)}</span>
+                                <span class="article-time-ago" data-timestamp="${art.timestamp || ''}" data-pubdate="${art.pubDate || ''}">${formatTimeAgo(art.timestamp ? new Date(art.timestamp * 1000) : art.pubDate)}</span>
                             </span>
                             <span class="bg-slate-950/85 text-slate-300 text-[10px] sm:text-xs font-medium px-2.5 py-0.5 rounded-full border border-slate-800 backdrop-blur-md shadow-sm">
                                 ${art.source}
@@ -1475,6 +1475,9 @@
 
         let currentTimeScope = 'today';
         let currentDayFilter = 'all';
+        let isBackendScraping = false;
+        let bgScrapePollTimer = null;
+        let isTodayFallback = false;
         const WEEK_DAYS_LIST = ['all', 'ថ្ងៃច័ន្ទ', 'ថ្ងៃអង្គារ', 'ថ្ងៃពុធ', 'ថ្ងៃព្រហស្បតិ៍', 'ថ្ងៃសុក្រ', 'ថ្ងៃសៅរ៍', 'ថ្ងៃអាទិត្យ'];
 
         function setWeeklyDayFilter(day) {
@@ -1560,10 +1563,24 @@
 
 function filterAndRenderArticles() {
             let list = (allArticles && allArticles.length > 0) ? allArticles : [];
+            isTodayFallback = false;
+
+            const searchInput = document.getElementById('search-input');
+            const query = searchInput ? (searchInput.value || '').toLowerCase().trim() : '';
 
             // 1. Time scope filter
             if (currentTimeScope === 'today') {
-                list = list.filter(isArtToday);
+                const todayOnly = list.filter(isArtToday);
+                if (todayOnly.length > 0) {
+                    list = todayOnly;
+                } else if (!query && list.length > 0) {
+                    // Graceful fallback: Never leave user staring at "0 news" while Render wakes up or in quiet categories!
+                    const weekList = list.filter(isArtThisWeek);
+                    list = (weekList.length > 0 ? weekList : list).slice(0, 24);
+                    isTodayFallback = true;
+                } else {
+                    list = todayOnly;
+                }
             } else if (currentTimeScope === 'week') {
                 list = list.filter(isArtThisWeek);
                 if (currentDayFilter !== 'all') {
@@ -1572,8 +1589,6 @@ function filterAndRenderArticles() {
             }
 
             // 2. Search query filter
-            const searchInput = document.getElementById('search-input');
-            const query = searchInput ? (searchInput.value || '').toLowerCase().trim() : '';
             if (query) {
                 list = list.filter(a => 
                     (a.title_kh && a.title_kh.toLowerCase().includes(query)) ||
@@ -1732,6 +1747,16 @@ function filterAndRenderArticles() {
                 const res = await fetch(url, { signal: controller.signal });
                 clearTimeout(timeoutId);
                 const data = await res.json();
+                isBackendScraping = Boolean(data.is_scraping);
+                if (bgScrapePollTimer) {
+                    clearTimeout(bgScrapePollTimer);
+                    bgScrapePollTimer = null;
+                }
+                if (isBackendScraping) {
+                    bgScrapePollTimer = setTimeout(() => {
+                        fetchNews(false);
+                    }, 4500);
+                }
                 allArticles = data.articles || [];
                 // Strictly prioritize breaking alerts, then sort newest-first
                 allArticles.sort((a, b) => {
@@ -1785,7 +1810,9 @@ function filterAndRenderArticles() {
                     const now = new Date();
                     const hh = String(now.getHours()).padStart(2, '0');
                     const mm = String(now.getMinutes()).padStart(2, '0');
-                    syncText.textContent = `ទាន់ហេតុការណ៍ (${toKhmerNum(`${hh}:${mm}`)})`;
+                    syncText.textContent = isBackendScraping
+                        ? `កំពុងទាញយកព័ត៌មានថ្មី...`
+                        : `ទាន់ហេតុការណ៍ (${toKhmerNum(`${hh}:${mm}`)})`;
                 }
             }
         }
@@ -1813,14 +1840,26 @@ function filterAndRenderArticles() {
             document.getElementById('article-count').textContent = `សរុប៖ ${articles.length} ព័ត៌មាន`;
 
             if (articles.length === 0) {
+                const msg = isBackendScraping
+                    ? 'កំពុងទាញយកព័ត៌មានថ្មីៗពីប្រភពអន្តរជាតិ... សូមរង់ចាំបន្តិច'
+                    : 'ពុំមានព័ត៌មានក្នុងជំពូកនេះទេនៅពេលនេះ។';
                 grid.innerHTML = `
                     <div class="col-span-full py-16 text-center text-slate-400">
-                        <i data-lucide="info" class="w-8 h-8 mx-auto mb-2 text-slate-500"></i>
-                        <p>ពុំមានព័ត៌មានក្នុងជំពូកនេះទេនៅពេលនេះ។</p>
+                        <i data-lucide="${isBackendScraping ? 'refresh-cw' : 'info'}" class="w-8 h-8 mx-auto mb-2 text-slate-500 ${isBackendScraping ? 'animate-spin text-amber-400' : ''}"></i>
+                        <p>${msg}</p>
                     </div>
                 `;
                 lucide.createIcons();
                 return;
+            }
+
+            if (isTodayFallback) {
+                const notice = document.createElement('div');
+                notice.className = 'col-span-full flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs sm:text-sm';
+                notice.innerHTML = isBackendScraping
+                    ? `<div class="flex items-center space-x-2"><i data-lucide="refresh-cw" class="w-4 h-4 text-amber-400 animate-spin shrink-0"></i><span>កំពុងទាញយកព័ត៌មានថ្មីថ្ងៃនេះពីប្រភពអន្តរជាតិ... ខាងក្រោមនេះជាព័ត៌មានថ្មីបំផុតដែលមានស្រាប់៖</span></div>`
+                    : `<div class="flex items-center space-x-2"><i data-lucide="clock" class="w-4 h-4 text-amber-400 shrink-0"></i><span>ពុំទាន់មានព័ត៌មានថ្មីក្នុងរយៈពេល ២៤ ម៉ោងនេះសម្រាប់ជំពូកនេះទេ — ខាងក្រោមនេះជាព័ត៌មានថ្មីៗចុងក្រោយបំផុត៖</span></div>`;
+                grid.appendChild(notice);
             }
 
             articles.forEach((art, index) => {
