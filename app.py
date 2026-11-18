@@ -2092,27 +2092,37 @@ def is_admin_authenticated():
 
 @app.route("/api/admin/login", methods=["POST"])
 def api_admin_login():
-    """Authenticates admin and stores session."""
+    """Authenticates admin account (Sothea, Khmera, or any added admin) and stores session."""
     data = request.get_json(force=True, silent=True) or {}
+    username = data.get("username", "").strip()
     password = data.get("password", "")
-    if admin_service.verify_admin_password(password):
+    admin_user = admin_service.authenticate_admin(username, password)
+    if admin_user:
         session["is_admin"] = True
-        return jsonify({"status": "success", "message": "ចូលគណនី Admin ជោគជ័យ"})
-    return jsonify({"status": "error", "message": "ពាក្យសម្ងាត់មិនត្រឹមត្រូវ (Invalid password)"}), 401
+        session["admin_user"] = admin_user
+        return jsonify({
+            "status": "success",
+            "message": f"ចូលគណនី Admin ({admin_user['display_name']}) ជោគជ័យ",
+            "admin": admin_user
+        })
+    return jsonify({"status": "error", "message": "ឈ្មោះគណនី ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ (Invalid username or password)"}), 401
 
 @app.route("/api/admin/logout", methods=["POST"])
 def api_admin_logout():
     """Logs out admin."""
     session.pop("is_admin", None)
+    session.pop("admin_user", None)
     return jsonify({"status": "success", "message": "ចាកចេញជោគជ័យ"})
 
 @app.route("/api/admin/check-auth")
 def api_admin_check_auth():
     """Checks whether current session is admin."""
+    authed = is_admin_authenticated()
     return jsonify({
         "status": "success",
-        "is_authenticated": is_admin_authenticated(),
-        "summary": admin_service.get_admin_summary() if is_admin_authenticated() else {}
+        "is_authenticated": authed,
+        "admin": session.get("admin_user", {"username": "sothea", "display_name": "Sothea", "role": "owner"}) if authed else None,
+        "summary": admin_service.get_admin_summary() if authed else {}
     })
 
 @app.route("/api/settings")
@@ -2132,20 +2142,53 @@ def api_admin_settings():
         data = request.get_json(force=True, silent=True) or {}
         updated = admin_service.update_site_settings(data)
         return jsonify({"status": "success", "message": "បានរក្សាទុកការកំណត់ជោគជ័យ", "settings": updated})
-    return jsonify({"status": "success", "settings": admin_service.load_settings()})
+    return jsonify({
+        "status": "success",
+        "settings": admin_service.get_admin_settings_safe(),
+        "admin": session.get("admin_user", {"username": "sothea", "display_name": "Sothea", "role": "owner"})
+    })
 
 @app.route("/api/admin/change-password", methods=["POST"])
 def api_admin_change_password():
-    """Changes admin password."""
+    """Changes password for the active or specified admin account."""
     if not is_admin_authenticated():
         return jsonify({"status": "error", "message": "Unauthorized"}), 401
     data = request.get_json(force=True, silent=True) or {}
     new_pw = data.get("new_password", "").strip()
+    current_user = (session.get("admin_user") or {}).get("username", "sothea")
+    target_username = (data.get("username") or current_user).strip()
     if not new_pw or len(new_pw) < 4:
         return jsonify({"status": "error", "message": "ពាក្យសម្ងាត់ត្រូវមានយ៉ាងតិច ៤ តួអក្សរ"}), 400
-    if admin_service.change_admin_password(new_pw):
-        return jsonify({"status": "success", "message": "បានប្ដូរពាក្យសម្ងាត់ដោយជោគជ័យ"})
+    if admin_service.change_admin_password(new_pw, username=target_username):
+        return jsonify({"status": "success", "message": f"បានប្ដូរពាក្យសម្ងាត់សម្រាប់គណនី {target_username} ដោយជោគជ័យ"})
     return jsonify({"status": "error", "message": "បរាជ័យក្នុងការប្ដូរពាក្យសម្ងាត់"}), 500
+
+@app.route("/api/admin/accounts", methods=["GET", "POST"])
+def api_admin_accounts():
+    """Lists or creates admin accounts (admin only)."""
+    if not is_admin_authenticated():
+        return jsonify({"status": "error", "message": "Unauthorized"}), 401
+    if request.method == "POST":
+        data = request.get_json(force=True, silent=True) or {}
+        ok, msg = admin_service.add_admin_account(
+            username=data.get("username", ""),
+            password=data.get("password", ""),
+            display_name=data.get("display_name", "")
+        )
+        if ok:
+            return jsonify({"status": "success", "message": msg, "accounts": admin_service.get_safe_admin_accounts()})
+        return jsonify({"status": "error", "message": msg}), 400
+    return jsonify({"status": "success", "accounts": admin_service.get_safe_admin_accounts()})
+
+@app.route("/api/admin/accounts/<username>", methods=["DELETE"])
+def api_admin_delete_account(username):
+    """Deletes a helper admin account (cannot delete Sothea owner)."""
+    if not is_admin_authenticated():
+        return jsonify({"status": "error", "message": "Unauthorized"}), 401
+    ok, msg = admin_service.delete_admin_account(username)
+    if ok:
+        return jsonify({"status": "success", "message": msg, "accounts": admin_service.get_safe_admin_accounts()})
+    return jsonify({"status": "error", "message": msg}), 400
 
 @app.route("/api/admin/upload-image", methods=["POST"])
 def api_admin_upload_image():

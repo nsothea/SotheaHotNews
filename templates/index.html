@@ -3892,9 +3892,31 @@ function filterAndRenderArticles() {
         // ==========================================
         // Admin Portal, Authentication & Modals
         // ==========================================
+        let currentAdminUser = null;
+
+        function updateAdminUserBadge(adminObj) {
+            currentAdminUser = adminObj || currentAdminUser;
+            const badge = document.getElementById('admin-current-user-badge');
+            if (badge && currentAdminUser) {
+                const roleLabel = currentAdminUser.role === 'owner' ? 'Owner' : 'Admin';
+                badge.textContent = `👤 ${currentAdminUser.display_name || currentAdminUser.username} (${roleLabel})`;
+                badge.classList.remove('hidden');
+            }
+            const pwTarget = document.getElementById('admin-pw-target-select');
+            if (pwTarget && currentAdminUser && currentAdminUser.username) {
+                pwTarget.value = currentAdminUser.username;
+            }
+        }
+
         async function handleAdminClick() {
             // 1. If already marked as logged in this browser session, open Dashboard immediately
             if (sessionStorage.getItem('is_admin_logged_in') === 'true') {
+                const cachedName = sessionStorage.getItem('admin_display_name');
+                const cachedUser = sessionStorage.getItem('admin_username');
+                const cachedRole = sessionStorage.getItem('admin_role');
+                if (cachedUser) {
+                    updateAdminUserBadge({ username: cachedUser, display_name: cachedName || cachedUser, role: cachedRole || 'admin' });
+                }
                 openAdminDashboard();
                 return;
             }
@@ -3912,6 +3934,12 @@ function filterAndRenderArticles() {
                     const data = await res.json();
                     if (data && data.is_authenticated) {
                         sessionStorage.setItem('is_admin_logged_in', 'true');
+                        if (data.admin) {
+                            sessionStorage.setItem('admin_username', data.admin.username || 'sothea');
+                            sessionStorage.setItem('admin_display_name', data.admin.display_name || 'Sothea');
+                            sessionStorage.setItem('admin_role', data.admin.role || 'admin');
+                            updateAdminUserBadge(data.admin);
+                        }
                         closeAdminLoginModal();
                         openAdminDashboard();
                     }
@@ -3922,10 +3950,13 @@ function filterAndRenderArticles() {
         }
 
         function openAdminLoginModal() {
+            const uInput = document.getElementById('admin-username-input');
+            if (uInput) uInput.value = '';
             document.getElementById('admin-password-input').value = '';
             document.getElementById('admin-login-error').classList.add('hidden');
             document.getElementById('admin-login-modal').classList.remove('hidden');
             if (window.lucide) lucide.createIcons();
+            if (uInput) setTimeout(() => uInput.focus(), 50);
         }
 
         function closeAdminLoginModal() {
@@ -3934,6 +3965,7 @@ function filterAndRenderArticles() {
 
         async function submitAdminLogin(e) {
             e.preventDefault();
+            const username = (document.getElementById('admin-username-input')?.value || '').trim();
             const pw = document.getElementById('admin-password-input').value;
             const errBox = document.getElementById('admin-login-error');
             const btn = document.getElementById('admin-login-btn');
@@ -3948,17 +3980,24 @@ function filterAndRenderArticles() {
                 const res = await fetch('/api/admin/login', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ password: pw }),
+                    body: JSON.stringify({ username: username, password: pw }),
                     signal: controller.signal
                 });
                 clearTimeout(timeoutId);
                 const data = await res.json();
                 if (res.ok && data.status === 'success') {
                     sessionStorage.setItem('is_admin_logged_in', 'true');
+                    if (data.admin) {
+                        sessionStorage.setItem('admin_username', data.admin.username || 'sothea');
+                        sessionStorage.setItem('admin_display_name', data.admin.display_name || 'Sothea');
+                        sessionStorage.setItem('admin_role', data.admin.role || 'admin');
+                        updateAdminUserBadge(data.admin);
+                    }
                     closeAdminLoginModal();
                     openAdminDashboard();
+                    showToast(data.message || 'ចូលគណនី Admin ជោគជ័យ', 'success');
                 } else {
-                    errBox.textContent = data.message || 'ពាក្យសម្ងាត់មិនត្រឹមត្រូវ (សូមប្រើ sothea2026 ឬ admin123)';
+                    errBox.textContent = data.message || 'ឈ្មោះគណនី ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ';
                     errBox.classList.remove('hidden');
                 }
             } catch (err) {
@@ -3973,6 +4012,10 @@ function filterAndRenderArticles() {
 
         async function adminLogout() {
             sessionStorage.removeItem('is_admin_logged_in');
+            sessionStorage.removeItem('admin_username');
+            sessionStorage.removeItem('admin_display_name');
+            sessionStorage.removeItem('admin_role');
+            currentAdminUser = null;
             try {
                 await fetch('/api/admin/logout', { method: 'POST' });
             } catch (e) {}
@@ -4015,6 +4058,12 @@ function filterAndRenderArticles() {
                 const data = await res.json();
                 if (data.status === 'success' && data.settings) {
                     const s = data.settings;
+                    if (data.admin) {
+                        updateAdminUserBadge(data.admin);
+                    }
+                    if (Array.isArray(s.admin_accounts)) {
+                        renderAdminAccountsList(s.admin_accounts);
+                    }
                     // Branding
                     const b = s.site_branding || {};
                     const curLogo = b.logo_url || localStorage.getItem('sothea_custom_logo') || '';
@@ -4539,8 +4588,89 @@ function filterAndRenderArticles() {
             }
         }
 
+        function renderAdminAccountsList(accounts) {
+            const container = document.getElementById('admin-accounts-list');
+            const pwSelect = document.getElementById('admin-pw-target-select');
+            if (container) {
+                container.innerHTML = (accounts || []).map(acc => {
+                    const isOwner = acc.role === 'owner';
+                    const roleBadge = isOwner
+                        ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">Owner</span>'
+                        : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">Admin</span>';
+                    const delBtn = isOwner
+                        ? ''
+                        : `<button onclick="deleteAdminAccount('${escapeHtml(acc.username)}')" class="px-2.5 py-1 rounded-lg bg-red-950/60 hover:bg-red-900/80 text-red-300 border border-red-800/50 text-[11px] font-medium transition cursor-pointer">លុប</button>`;
+                    return `
+                        <div class="flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-xl px-3.5 py-2.5">
+                            <div class="flex items-center space-x-2.5">
+                                <div class="w-8 h-8 rounded-lg ${isOwner ? 'bg-amber-500/20 text-amber-300' : 'bg-cyan-500/20 text-cyan-300'} flex items-center justify-center font-bold text-xs uppercase">
+                                    ${escapeHtml((acc.display_name || acc.username || 'A').slice(0, 1))}
+                                </div>
+                                <div>
+                                    <div class="flex items-center space-x-2">
+                                        <span class="text-xs sm:text-sm font-bold text-white">${escapeHtml(acc.display_name || acc.username)}</span>
+                                        ${roleBadge}
+                                    </div>
+                                    <span class="text-[11px] text-slate-400 font-mono">Username: ${escapeHtml(acc.username)}</span>
+                                </div>
+                            </div>
+                            <div>${delBtn}</div>
+                        </div>
+                    `;
+                }).join('');
+            }
+            if (pwSelect && accounts && accounts.length > 0) {
+                const curVal = (currentAdminUser && currentAdminUser.username) || pwSelect.value || 'sothea';
+                pwSelect.innerHTML = accounts.map(acc =>
+                    `<option value="${escapeHtml(acc.username)}">${escapeHtml(acc.display_name || acc.username)} (${escapeHtml(acc.username)})</option>`
+                ).join('');
+                pwSelect.value = curVal;
+            }
+        }
+
+        async function submitAddAdminAccount(e) {
+            e.preventDefault();
+            const username = document.getElementById('new-admin-username').value.trim();
+            const password = document.getElementById('new-admin-password').value;
+            try {
+                const res = await fetch('/api/admin/accounts', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: username, display_name: username, password: password })
+                });
+                const data = await res.json();
+                if (res.ok && data.status === 'success') {
+                    document.getElementById('new-admin-username').value = '';
+                    document.getElementById('new-admin-password').value = '';
+                    renderAdminAccountsList(data.accounts || []);
+                    showToast(data.message || 'បានបន្ថែមគណនី Admin ជោគជ័យ!', 'success');
+                } else {
+                    alert('បរាជ័យ៖ ' + (data.message || 'មិនអាចបន្ថែមគណនីបានទេ'));
+                }
+            } catch (err) {
+                alert('កំហុសបណ្តាញ៖ ' + err.message);
+            }
+        }
+
+        async function deleteAdminAccount(username) {
+            if (!confirm(`តើអ្នកពិតជាចង់លុបគណនី Admin '${username}' មែនទេ?`)) return;
+            try {
+                const res = await fetch(`/api/admin/accounts/${encodeURIComponent(username)}`, { method: 'DELETE' });
+                const data = await res.json();
+                if (res.ok && data.status === 'success') {
+                    renderAdminAccountsList(data.accounts || []);
+                    showToast(data.message || 'បានលុបគណនី Admin រួចរាល់', 'info');
+                } else {
+                    alert('បរាជ័យ៖ ' + data.message);
+                }
+            } catch (err) {
+                alert('កំហុសបណ្តាញ៖ ' + err.message);
+            }
+        }
+
         async function submitChangeAdminPassword(e) {
             e.preventDefault();
+            const targetUser = (document.getElementById('admin-pw-target-select')?.value || '').trim();
             const p1 = document.getElementById('admin-new-password').value;
             const p2 = document.getElementById('admin-confirm-password').value;
             if (p1 !== p2) {
@@ -4551,11 +4681,11 @@ function filterAndRenderArticles() {
                 const res = await fetch('/api/admin/change-password', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ new_password: p1 })
+                    body: JSON.stringify({ username: targetUser, new_password: p1 })
                 });
                 const data = await res.json();
                 if (res.ok && data.status === 'success') {
-                    alert('បានផ្លាស់ប្ដូរពាក្យសម្ងាត់ជោគជ័យ! សូមចងចាំពាក្យសម្ងាត់ថ្មីរបស់អ្នក។');
+                    alert(data.message || 'បានផ្លាស់ប្ដូរពាក្យសម្ងាត់ជោគជ័យ! សូមចងចាំពាក្យសម្ងាត់ថ្មីរបស់អ្នក។');
                     document.getElementById('admin-new-password').value = '';
                     document.getElementById('admin-confirm-password').value = '';
                 } else {
@@ -4818,9 +4948,13 @@ function filterAndRenderArticles() {
 
             <form onsubmit="submitAdminLogin(event)" class="space-y-3.5">
                 <div>
+                    <label class="block text-xs text-slate-300 font-semibold mb-1">ឈ្មោះគណនី Admin (Username)</label>
+                    <input type="text" id="admin-username-input" autocomplete="username" placeholder="ឧ. Sothea ឬ Khmera" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500">
+                </div>
+                <div>
                     <label class="block text-xs text-slate-300 font-semibold mb-1">ពាក្យសម្ងាត់ Admin (Password)</label>
-                    <input type="password" id="admin-password-input" required placeholder="បញ្ចូលពាក្យសម្ងាត់..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500">
-                    <p class="text-[11px] text-slate-500 mt-1">💡 ពាក្យសម្ងាត់ Master៖ <code class="text-cyan-400 font-mono font-bold">sothea2026</code> ឬ <code class="text-cyan-400 font-mono font-bold">admin123</code></p>
+                    <input type="password" id="admin-password-input" autocomplete="current-password" required placeholder="បញ្ចូលពាក្យសម្ងាត់..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500">
+                    <p class="text-[11px] text-slate-500 mt-1">🔒 ចូលប្រើដោយគណនី Admin (Sothea ឬ Khmera)</p>
                 </div>
 
                 <div id="admin-login-error" class="hidden text-xs text-red-400 bg-red-950/50 border border-red-800/60 p-2.5 rounded-lg"></div>
@@ -4843,9 +4977,10 @@ function filterAndRenderArticles() {
                         <i data-lucide="shield-check" class="w-5 h-5"></i>
                     </div>
                     <div>
-                        <h2 class="text-base sm:text-lg font-bold text-white flex items-center space-x-2">
+                        <h2 class="text-base sm:text-lg font-bold text-white flex items-center flex-wrap gap-2">
                             <span>ផ្ទាំងគ្រប់គ្រង Sothea Hot News (Admin Control)</span>
                             <span class="text-[10px] bg-cyan-900/60 text-cyan-300 border border-cyan-700 px-2 py-0.5 rounded-full font-mono">LIVE</span>
+                            <span id="admin-current-user-badge" class="hidden text-[11px] bg-emerald-950/70 text-emerald-300 border border-emerald-600/50 px-2.5 py-0.5 rounded-full font-semibold"></span>
                         </h2>
                         <p class="text-xs text-slate-400">គ្រប់គ្រងផ្លាកសញ្ញា ផ្ទាំងពាណិជ្ជកម្ម និងពិនិត្យមើលពាក្យបណ្ដឹង/Bugs</p>
                     </div>
@@ -5052,6 +5187,36 @@ function filterAndRenderArticles() {
 
                 <!-- TAB 4: SYSTEM CONTROLS & SECURITY -->
                 <div id="admin-tab-system" class="admin-tab-pane space-y-6 hidden">
+                    <!-- Admin Accounts Management -->
+                    <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+                        <div class="border-b border-slate-800 pb-2.5">
+                            <h3 class="text-sm sm:text-base font-bold text-white flex items-center space-x-2">
+                                <i data-lucide="users" class="w-4 h-4 text-emerald-400"></i>
+                                <span>គណនី Admin ទាំងអស់ (Admin Accounts)</span>
+                            </h3>
+                            <p class="text-xs text-slate-400">គណនីដែលមានសិទ្ធិចូលកែសម្រួល Settings, Logo, ពាណិជ្ជកម្ម និងដោះស្រាយបញ្ហា</p>
+                        </div>
+
+                        <div id="admin-accounts-list" class="space-y-2">
+                            <!-- Populated by JS -->
+                        </div>
+
+                        <form onsubmit="submitAddAdminAccount(event)" class="pt-3 border-t border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">ឈ្មោះគណនីថ្មី (Username)</label>
+                                <input type="text" id="new-admin-username" required minlength="3" placeholder="ឧ. AdminName" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-emerald-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">ពាក្យសម្ងាត់ (Password)</label>
+                                <input type="password" id="new-admin-password" required minlength="4" placeholder="យ៉ាងតិច ៤ តួ..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-emerald-500">
+                            </div>
+                            <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer flex items-center justify-center space-x-1.5 shadow">
+                                <i data-lucide="user-plus" class="w-4 h-4"></i>
+                                <span>បន្ថែម Admin</span>
+                            </button>
+                        </form>
+                    </div>
+
                     <!-- Change Password -->
                     <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
                         <div class="border-b border-slate-800 pb-2.5">
@@ -5063,6 +5228,13 @@ function filterAndRenderArticles() {
                         </div>
 
                         <form onsubmit="submitChangeAdminPassword(event)" class="max-w-md space-y-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">ជ្រើសរើសគណនី (Account)</label>
+                                <select id="admin-pw-target-select" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-cyan-500">
+                                    <option value="sothea">Sothea (sothea)</option>
+                                    <option value="khmera">Khmera (khmera)</option>
+                                </select>
+                            </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-300 mb-1">ពាក្យសម្ងាត់ថ្មី (New Password)</label>
                                 <input type="password" id="admin-new-password" required minlength="4" placeholder="បញ្ចូលពាក្យសម្ងាត់ថ្មី (យ៉ាងតិច ៤ តួ)..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-cyan-500">
