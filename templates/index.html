@@ -1056,14 +1056,19 @@
         const HERO_SLIDE_DURATION = 5000; // 5 seconds per slide
 
         function renderHeroCarousel() {
+            const heroSection = document.getElementById('hero-carousel-section');
             const track = document.getElementById('hero-carousel-track');
             const dotsContainer = document.getElementById('hero-carousel-dots');
             if (!track) return;
 
-            const candidates = (allArticles && allArticles.length > 0) ? allArticles : (globalArticlesStore || []);
+            // Strictly show ONLY articles from the active category — never fall back to All News on other tabs!
+            const candidates = (allArticles && allArticles.length > 0)
+                ? allArticles
+                : (currentCategory === 'all' ? (globalArticlesStore || []) : []);
             const newHeroList = candidates.slice(0, 5);
 
             if (newHeroList.length === 0) {
+                if (heroSection) heroSection.classList.add('hidden');
                 track.innerHTML = `
                     <div class="w-full h-full flex items-center justify-center text-slate-500 text-sm shrink-0">
                         <span>ពុំទាន់មានព័ត៌មានលេចធ្លោនៅឡើយទេ</span>
@@ -1071,6 +1076,7 @@
                 `;
                 return;
             }
+            if (heroSection) heroSection.classList.remove('hidden');
 
             // Preserve running state if articles haven't changed
             const isSameList = heroArticlesList.length === newHeroList.length &&
@@ -3242,11 +3248,14 @@ function filterAndRenderArticles() {
             }
         }
 
-        function playArticleAudio(index, triggerBtn) {
+        let activeAudioSeq = 0;
+
+        function playArticleAudio(index, triggerBtn, retryAttempt = 0) {
             const art = (typeof index === 'object' && index !== null) ? index : (allArticles[index] || (heroArticlesList && heroArticlesList[index]) || currentModalArt);
             if (!art) return;
 
             stopAudio(false);
+            const audioSeq = ++activeAudioSeq;
             currentAudioIndex = index;
             currentAudioArticle = art;
 
@@ -3257,13 +3266,21 @@ function filterAndRenderArticles() {
 
             const linkParam = encodeURIComponent(art.link || '');
             const titleParam = encodeURIComponent(art.title_en || art.title_kh || '');
-            const audioUrl = `/api/news-speech?link=${linkParam}&title=${titleParam}&voice=${currentAudioVoice}`;
+            // Include Khmer text fallback so server still generates Khmer MP3 even right after a Render restart
+            const khFallbackText = `${art.title_kh || ''}។ ${(art.summary_kh || '').slice(0, 420)}`.trim();
+            const textParam = encodeURIComponent(khFallbackText);
+            const voiceParam = retryAttempt > 0 ? 'sreymom' : currentAudioVoice;
+            const audioUrl = `/api/news-speech?link=${linkParam}&title=${titleParam}&text=${textParam}&voice=${voiceParam}`;
 
             window.newsAudioPlayer.src = audioUrl;
             window.newsAudioPlayer.playbackRate = currentAudioSpeed;
 
             window.newsAudioPlayer.play()
                 .then(() => {
+                    if (audioSeq !== activeAudioSeq) return;
+                    if ('speechSynthesis' in window) {
+                        window.speechSynthesis.cancel();
+                    }
                     updateAllSpeechButtonsState('playing', index);
                     updateModalSpeechUI('playing', art);
                     updateDockSpeechUI('playing', art);
@@ -3274,10 +3291,18 @@ function filterAndRenderArticles() {
                     if (topTitle) topTitle.textContent = art.title_kh || art.title_en;
                 })
                 .catch(err => {
+                    if (audioSeq !== activeAudioSeq) return;
+                    // Ignore intentional abort when user clicked Stop or switched to another article
+                    if (err && err.name === 'AbortError') return;
                     console.warn('[!] Audio play error:', err);
+                    if (retryAttempt === 0) {
+                        // Retry once with alternate Khmer server voice before giving up
+                        playArticleAudio(index, triggerBtn, 1);
+                        return;
+                    }
                     updateAllSpeechButtonsState('idle', index);
                     updateModalSpeechUI('idle', art);
-                    // Fallback to browser SpeechSynthesis if network or CORS failed
+                    // Only use browser SpeechSynthesis if a REAL Khmer voice exists (never speak English!)
                     if ('speechSynthesis' in window) {
                         tryBrowserSpeechSynthesis(art);
                     }
@@ -3318,6 +3343,7 @@ function filterAndRenderArticles() {
         }
 
         function stopAudio(hideDock = true) {
+            activeAudioSeq++;
             if (window.newsAudioPlayer) {
                 window.newsAudioPlayer.pause();
                 window.newsAudioPlayer.currentTime = 0;
@@ -3577,25 +3603,36 @@ function filterAndRenderArticles() {
         function tryBrowserSpeechSynthesis(art) {
             try {
                 window.speechSynthesis.cancel();
-                const text = `${art.source}។ ${art.title_kh || art.title_en}។ ${art.summary_kh || ''}`;
+                const voices = window.speechSynthesis.getVoices() || [];
+                const khmerVoices = voices.filter(v => {
+                    const lang = (v.lang || '').toLowerCase();
+                    const name = (v.name || '').toLowerCase();
+                    return lang.startsWith('km') || name.includes('khmer') || name.includes('piseth') || name.includes('sreymom');
+                });
+
+                // NEVER fall back to an English device voice when no Khmer voice is installed!
+                if (khmerVoices.length === 0) {
+                    updateAllSpeechButtonsState('idle', -1);
+                    updateModalSpeechUI('idle', art);
+                    updateDockSpeechUI('paused', art);
+                    if (typeof showToast === 'function') {
+                        showToast('ម៉ាស៊ីនមេកំពុងរៀបចំសំឡេងភាសាខ្មែរ សូមចុចប៊ូតុងស្តាប់ម្តងទៀតក្នុង ២ វិនាទី!', 'info');
+                    }
+                    return;
+                }
+
+                const text = `${art.title_kh || ''}។ ${art.summary_kh || ''}`.trim();
+                if (!text) return;
+
                 const utter = new SpeechSynthesisUtterance(text);
                 utter.lang = 'km-KH';
                 utter.rate = currentAudioSpeed;
-
-                // Respect requested voice gender (Piseth vs Sreymom)
-                const voices = window.speechSynthesis.getVoices();
-                if (voices && voices.length > 0) {
-                    const khmerVoices = voices.filter(v => v.lang.includes('km') || v.lang.includes('kh'));
-                    if (khmerVoices.length > 0) {
-                        const isMaleTarget = currentAudioVoice === 'piseth';
-                        const matched = khmerVoices.find(v => {
-                            const n = v.name.toLowerCase();
-                            return isMaleTarget ? (n.includes('male') || n.includes('piseth')) : (n.includes('female') || n.includes('srey'));
-                        });
-                        if (matched) utter.voice = matched;
-                        else utter.voice = khmerVoices[0];
-                    }
-                }
+                const isMaleTarget = currentAudioVoice === 'piseth';
+                const matched = khmerVoices.find(v => {
+                    const n = v.name.toLowerCase();
+                    return isMaleTarget ? (n.includes('male') || n.includes('piseth')) : (n.includes('female') || n.includes('srey'));
+                });
+                utter.voice = matched || khmerVoices[0];
 
                 utter.onstart = () => {
                     updateAllSpeechButtonsState('playing', currentAudioIndex);
