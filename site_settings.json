@@ -1,5 +1,22 @@
 {
-  "admin_password_hash": "447ace821309e9d35392bf397a1c52a9f0546c6bf2e78106f40ee221fdbe691b",
+  "admin_password_hash": "056754240f54c8031c8c15f036bc2e2933e36157d2e1031e384aa0636f90fddf",
+  "recovery_key_hash": "09682d23feeb43ebf982d292136b076b8572816d848ef26fb1d0d6f8eae2af93",
+  "admin_accounts": [
+    {
+      "username": "sothea",
+      "display_name": "Sothea",
+      "role": "owner",
+      "password_hash": "056754240f54c8031c8c15f036bc2e2933e36157d2e1031e384aa0636f90fddf",
+      "created_at": "2026-11-01"
+    },
+    {
+      "username": "khmera",
+      "display_name": "Khmera",
+      "role": "admin",
+      "password_hash": "f6ea1ee71bfc26202047247e7f978de50b96eacf6dce6243807a42535ab01640",
+      "created_at": "2026-11-18"
+    }
+  ],
   "site_branding": {
     "site_name": "SOTHEA HOT NEWS",
     "site_tagline": "ព័ត៌មានទាន់ហេតុការណ៍អន្តរជាតិ (រូបភាព និងវីដេអូ ផ្សាយផ្ទាល់ ២៤/៧)",

@@ -2107,6 +2107,25 @@ def api_admin_login():
         })
     return jsonify({"status": "error", "message": "ឈ្មោះគណនី ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ (Invalid username or password)"}), 401
 
+@app.route("/api/admin/reset-password", methods=["POST"])
+def api_admin_reset_password():
+    """Resets admin password using master recovery key."""
+    data = request.get_json(force=True, silent=True) or {}
+    username = data.get("username", "").strip()
+    recovery_key = data.get("recovery_key", "").strip()
+    new_password = data.get("new_password", "").strip()
+    if not username:
+        return jsonify({"status": "error", "message": "សូមបញ្ចូលឈ្មោះគណនី (Username required)"}), 400
+    if not recovery_key:
+        return jsonify({"status": "error", "message": "សូមបញ្ចូលលេខកូដសង្គ្រោះ Master Recovery Key"}), 400
+    if not new_password or len(new_password) < 4:
+        return jsonify({"status": "error", "message": "ពាក្យសម្ងាត់ថ្មីត្រូវមានយ៉ាងតិច ៤ តួអក្សរ"}), 400
+        
+    ok, msg = admin_service.reset_admin_password_with_recovery_key(username, recovery_key, new_password)
+    if ok:
+        return jsonify({"status": "success", "message": msg})
+    return jsonify({"status": "error", "message": msg}), 400
+
 @app.route("/api/admin/logout", methods=["POST"])
 def api_admin_logout():
     """Logs out admin."""

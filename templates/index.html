@@ -3960,7 +3960,121 @@ function filterAndRenderArticles() {
         }
 
         function closeAdminLoginModal() {
+        function closeAdminLoginModal() {
             document.getElementById('admin-login-modal').classList.add('hidden');
+        }
+
+        function toggleAdminPasswordVisibility() {
+            const input = document.getElementById('admin-password-input');
+            const icon = document.getElementById('admin-pw-eye-icon');
+            if (!input) return;
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon?.setAttribute('data-lucide', 'eye-off');
+            } else {
+                input.type = 'password';
+                icon?.setAttribute('data-lucide', 'eye');
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function toggleRecoveryKeyVisibility() {
+            const input = document.getElementById('reset-recovery-key-input');
+            const icon = document.getElementById('reset-key-eye-icon');
+            if (!input) return;
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon?.setAttribute('data-lucide', 'eye-off');
+            } else {
+                input.type = 'password';
+                icon?.setAttribute('data-lucide', 'eye');
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function openForgotPasswordModal() {
+            const modal = document.getElementById('admin-forgot-modal');
+            if (!modal) return;
+            const currentU = (document.getElementById('admin-username-input')?.value || '').trim();
+            if (currentU) {
+                const rU = document.getElementById('reset-username-input');
+                if (rU) rU.value = currentU;
+            }
+            const rKey = document.getElementById('reset-recovery-key-input');
+            const rPw = document.getElementById('reset-new-password-input');
+            if (rKey) rKey.value = '';
+            if (rPw) rPw.value = '';
+            const msgBox = document.getElementById('reset-password-msg');
+            if (msgBox) msgBox.classList.add('hidden');
+            modal.classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function closeForgotPasswordModal() {
+            document.getElementById('admin-forgot-modal')?.classList.add('hidden');
+        }
+
+        async function submitResetPassword(e) {
+            e.preventDefault();
+            const username = (document.getElementById('reset-username-input')?.value || '').trim();
+            const recoveryKey = (document.getElementById('reset-recovery-key-input')?.value || '').trim();
+            const newPassword = (document.getElementById('reset-new-password-input')?.value || '').trim();
+            const msgBox = document.getElementById('reset-password-msg');
+            const btn = document.getElementById('reset-password-btn');
+
+            if (!username || !recoveryKey || !newPassword) {
+                if (msgBox) {
+                    msgBox.className = 'text-xs text-red-400 bg-red-950/50 border border-red-800/60 p-2.5 rounded-lg';
+                    msgBox.textContent = 'សូមបំពេញព័ត៌មានឱ្យបានគ្រប់គ្រាន់';
+                    msgBox.classList.remove('hidden');
+                }
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = `<span class="inline-block animate-spin mr-1">⏳</span> កំពុងដំណើរការ...`;
+            if (msgBox) msgBox.classList.add('hidden');
+
+            try {
+                const res = await fetch('/api/admin/reset-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: username,
+                        recovery_key: recoveryKey,
+                        new_password: newPassword
+                    })
+                });
+                const data = await res.json();
+                if (res.ok && data.status === 'success') {
+                    msgBox.className = 'text-xs text-emerald-400 bg-emerald-950/50 border border-emerald-800/60 p-2.5 rounded-lg';
+                    msgBox.textContent = data.message || 'កំណត់ពាក្យសម្ងាត់ថ្មីជោគជ័យ!';
+                    msgBox.classList.remove('hidden');
+                    const uInp = document.getElementById('admin-username-input');
+                    const pwInp = document.getElementById('admin-password-input');
+                    if (uInp) uInp.value = username;
+                    if (pwInp) pwInp.value = newPassword;
+                    setTimeout(() => {
+                        closeForgotPasswordModal();
+                        showToast('កំណត់ពាក្យសម្ងាត់ជោគជ័យ! លោកអ្នកអាចចូលគណនីបានឥឡូវនេះ', 'success');
+                    }, 1400);
+                } else {
+                    msgBox.className = 'text-xs text-red-400 bg-red-950/50 border border-red-800/60 p-2.5 rounded-lg';
+                    msgBox.textContent = data.message || 'បរាជ័យក្នុងការកំណត់ពាក្យសម្ងាត់';
+                    msgBox.classList.remove('hidden');
+                }
+            } catch (err) {
+                if (msgBox) {
+                    msgBox.className = 'text-xs text-red-400 bg-red-950/50 border border-red-800/60 p-2.5 rounded-lg';
+                    msgBox.textContent = 'កំហុសបណ្តាញ៖ ' + err.message;
+                    msgBox.classList.remove('hidden');
+                }
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i data-lucide="refresh-cw" class="w-3.5 h-3.5 mr-1"></i> <span>កំណត់ពាក្យសម្ងាត់ថ្មី</span>`;
+                if (window.lucide) lucide.createIcons();
+            }
+        }
         }
 
         async function submitAdminLogin(e) {
@@ -4949,12 +5063,24 @@ function filterAndRenderArticles() {
             <form onsubmit="submitAdminLogin(event)" class="space-y-3.5">
                 <div>
                     <label class="block text-xs text-slate-300 font-semibold mb-1">ឈ្មោះគណនី Admin (Username)</label>
-                    <input type="text" id="admin-username-input" autocomplete="username" placeholder="ឧ. Sothea ឬ Khmera" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500">
+                    <input type="text" id="admin-username-input" autocomplete="username" placeholder="បញ្ចូលឈ្មោះគណនី Admin..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500">
                 </div>
                 <div>
                     <label class="block text-xs text-slate-300 font-semibold mb-1">ពាក្យសម្ងាត់ Admin (Password)</label>
-                    <input type="password" id="admin-password-input" autocomplete="current-password" required placeholder="បញ្ចូលពាក្យសម្ងាត់..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500">
-                    <p class="text-[11px] text-slate-500 mt-1">🔒 ចូលប្រើដោយគណនី Admin (Sothea ឬ Khmera)</p>
+                    <div class="relative">
+                        <input type="password" id="admin-password-input" autocomplete="current-password" required placeholder="បញ្ចូលពាក្យសម្ងាត់..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 pr-10 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500">
+                        <button type="button" onclick="toggleAdminPasswordVisibility()" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 p-1 cursor-pointer transition" title="បង្ហាញ/លាក់ ពាក្យសម្ងាត់">
+                            <i id="admin-pw-eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div class="flex items-center justify-between text-xs mt-1.5 px-0.5">
+                        <span class="text-slate-500 text-[11px] flex items-center gap-1">
+                            <i data-lucide="lock" class="w-3 h-3 text-slate-500"></i> សុវត្ថិភាពខ្ពស់
+                        </span>
+                        <button type="button" onclick="openForgotPasswordModal()" class="text-cyan-400 hover:text-cyan-300 text-[11px] hover:underline cursor-pointer transition">
+                            ភ្លេចពាក្យសម្ងាត់? (Forgot?)
+                        </button>
+                    </div>
                 </div>
 
                 <div id="admin-login-error" class="hidden text-xs text-red-400 bg-red-950/50 border border-red-800/60 p-2.5 rounded-lg"></div>
@@ -4962,6 +5088,52 @@ function filterAndRenderArticles() {
                 <button type="submit" id="admin-login-btn" class="w-full py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl text-sm font-semibold transition cursor-pointer flex items-center justify-center space-x-2 shadow-lg shadow-cyan-950/60">
                     <i data-lucide="log-in" class="w-4 h-4"></i>
                     <span>ចូលទៅកាន់ផ្ទាំងគ្រប់គ្រង</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Admin Forgot / Reset Password Modal -->
+    <div id="admin-forgot-modal" class="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm hidden">
+        <div class="relative w-full max-w-sm bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl p-5 overflow-hidden">
+            <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-800">
+                <div class="flex items-center space-x-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center">
+                        <i data-lucide="key-round" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-white">កំណត់ពាក្យសម្ងាត់ឡើងវិញ</h3>
+                        <p class="text-[10px] text-slate-400">Master Password Recovery</p>
+                    </div>
+                </div>
+                <button onclick="closeForgotPasswordModal()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            
+            <form onsubmit="submitResetPassword(event)" class="space-y-3">
+                <div>
+                    <label class="block text-[11px] text-slate-300 font-semibold mb-1">ឈ្មោះគណនី Admin (Username)</label>
+                    <input type="text" id="reset-username-input" required placeholder="បញ្ចូលឈ្មោះគណនី Admin..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-500">
+                </div>
+                <div>
+                    <label class="block text-[11px] text-slate-300 font-semibold mb-1">លេខកូដសង្គ្រោះ Master Recovery Key</label>
+                    <div class="relative">
+                        <input type="password" id="reset-recovery-key-input" required placeholder="បញ្ចូលលេខកូដសង្គ្រោះ Master..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 pr-9 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-500">
+                        <button type="button" onclick="toggleRecoveryKeyVisibility()" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 p-1 cursor-pointer transition">
+                            <i id="reset-key-eye-icon" data-lucide="eye" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                    <p class="text-[10px] text-slate-500 mt-1">🔑 កូដសម្ងាត់សង្គ្រោះផ្ទាល់ខ្លួនរបស់ម្ចាស់គេហទំព័រ</p>
+                </div>
+                <div>
+                    <label class="block text-[11px] text-slate-300 font-semibold mb-1">ពាក្យសម្ងាត់ថ្មី (New Password)</label>
+                    <input type="password" id="reset-new-password-input" required minlength="4" placeholder="បញ្ចូលពាក្យសម្ងាត់ថ្មី..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-500">
+                </div>
+                <div id="reset-password-msg" class="hidden text-xs p-2.5 rounded-lg"></div>
+                <button type="submit" id="reset-password-btn" class="w-full py-2 bg-amber-600 hover:bg-amber-500 text-white rounded-xl text-xs font-semibold transition cursor-pointer flex items-center justify-center space-x-1.5 shadow-lg shadow-amber-950/60">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                    <span>កំណត់ពាក្យសម្ងាត់ថ្មី</span>
                 </button>
             </form>
         </div>

@@ -7,7 +7,7 @@ echo ========================================================
 echo.
 cd /d "D:\AI_Project\News"
 "C:\Program Files\Git\cmd\git.exe" add -A
-"C:\Program Files\Git\cmd\git.exe" commit -m "Optimize Render: Stale-While-Revalidate cache, prevent OOM instance failure"
+"C:\Program Files\Git\cmd\git.exe" commit -m "Update SotheaHotNews: Pure Khmer TTS, Category tabs fix, and Khmera admin account"
 "C:\Program Files\Git\cmd\git.exe" push -u origin main
 echo.
 if %errorlevel% equ 0 (

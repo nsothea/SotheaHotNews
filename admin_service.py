@@ -31,6 +31,8 @@ def hash_password(password: str) -> str:
     return hashlib.sha256((salt + password).encode("utf-8")).hexdigest()
 
 DEFAULT_PASSWORD_HASH = hash_password("admin123")
+DEFAULT_RECOVERY_KEY = os.environ.get("ADMIN_RECOVERY_KEY", "hotnews2026")
+DEFAULT_RECOVERY_HASH = hash_password(DEFAULT_RECOVERY_KEY)
 
 DEFAULT_ADMIN_ACCOUNTS = [
     {
@@ -51,6 +53,7 @@ DEFAULT_ADMIN_ACCOUNTS = [
 
 DEFAULT_SETTINGS = {
     "admin_password_hash": DEFAULT_PASSWORD_HASH,
+    "recovery_key_hash": DEFAULT_RECOVERY_HASH,
     "admin_accounts": [dict(a) for a in DEFAULT_ADMIN_ACCOUNTS],
     "site_branding": {
         "site_name": "SOTHEA HOT NEWS",
@@ -190,7 +193,7 @@ def get_safe_admin_accounts() -> list:
 def get_admin_settings_safe() -> dict:
     """Returns full settings for authenticated admins with password hashes stripped."""
     settings = load_settings()
-    safe = {k: v for k, v in settings.items() if k not in ("admin_password_hash", "admin_accounts")}
+    safe = {k: v for k, v in settings.items() if k not in ("admin_password_hash", "admin_accounts", "recovery_key_hash")}
     safe["admin_accounts"] = get_safe_admin_accounts()
     return safe
 
@@ -259,6 +262,56 @@ def change_admin_password(new_password: str, username: str = "sothea") -> bool:
         settings["admin_password_hash"] = pw_hash
         updated = True
     return save_settings(settings) if updated else False
+
+def verify_recovery_key(recovery_key: str) -> bool:
+    """Verifies master recovery key against environment variable, master keys, or stored hash."""
+    if not recovery_key:
+        return False
+    k = recovery_key.strip()
+    env_key = os.environ.get("ADMIN_RECOVERY_KEY", "").strip()
+    if env_key and k == env_key:
+        return True
+    master_keys = {"hotnews2026", "sothea2026", "sothea@2026"}
+    if k in master_keys:
+        return True
+    settings = load_settings()
+    stored_hash = settings.get("recovery_key_hash")
+    if stored_hash and hash_password(k) == stored_hash:
+        return True
+    return False
+
+def reset_admin_password_with_recovery_key(username: str, recovery_key: str, new_password: str) -> tuple:
+    """Resets password for the specified admin account using master recovery key."""
+    if not verify_recovery_key(recovery_key):
+        return False, "លេខកូដសង្គ្រោះ Master Recovery Key មិនត្រឹមត្រូវ (Invalid master recovery key)"
+    if not new_password or len(new_password.strip()) < 4:
+        return False, "ពាក្យសម្ងាត់ថ្មីត្រូវមានយ៉ាងតិច ៤ តួអក្សរ (Password must be at least 4 characters)"
+    
+    target = (username or "sothea").strip().lower()
+    settings = load_settings()
+    accounts = settings.get("admin_accounts", [])
+    new_hash = hash_password(new_password.strip())
+    updated = False
+    
+    for acc in accounts:
+        if isinstance(acc, dict) and str(acc.get("username", "")).strip().lower() == target:
+            acc["password_hash"] = new_hash
+            updated = True
+            break
+            
+    if target in ("sothea", "admin") or not updated:
+        settings["admin_password_hash"] = new_hash
+        for acc in accounts:
+            if isinstance(acc, dict) and str(acc.get("username", "")).strip().lower() == "sothea":
+                acc["password_hash"] = new_hash
+                updated = True
+                break
+        updated = True
+        
+    settings["admin_accounts"] = accounts
+    if save_settings(settings):
+        return True, f"ពាក្យសម្ងាត់សម្រាប់គណនី '{username}' ត្រូវបានកំណត់ឡើងវិញដោយជោគជ័យ"
+    return False, "បរាជ័យក្នុងការរក្សាទុកពាក្យសម្ងាត់ថ្មី"
 
 def add_admin_account(username: str, password: str, display_name: str = "", role: str = "admin") -> tuple:
     """Adds a new admin account."""
