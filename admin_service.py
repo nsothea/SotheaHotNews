@@ -34,6 +34,39 @@ DEFAULT_PASSWORD_HASH = hash_password("admin123")
 DEFAULT_RECOVERY_KEY = os.environ.get("ADMIN_RECOVERY_KEY", "hotnews2026")
 DEFAULT_RECOVERY_HASH = hash_password(DEFAULT_RECOVERY_KEY)
 
+ROLE_PERMISSIONS = {
+    "owner": {
+        "title": "Owner (ម្ចាស់គេហទំព័រ)",
+        "can_manage_accounts": True,
+        "can_change_branding": True,
+        "can_manage_ads": True,
+        "can_manage_news": True,
+        "can_trigger_crawler": True,
+        "can_delete_news": True,
+        "can_reset_passwords": True,
+    },
+    "admin": {
+        "title": "Admin (អ្នកគ្រប់គ្រងប្រព័ន្ធ)",
+        "can_manage_accounts": False,
+        "can_change_branding": True,
+        "can_manage_ads": True,
+        "can_manage_news": True,
+        "can_trigger_crawler": True,
+        "can_delete_news": True,
+        "can_reset_passwords": False,
+    },
+    "editor": {
+        "title": "Editor (និពន្ធនាយក)",
+        "can_manage_accounts": False,
+        "can_change_branding": False,
+        "can_manage_ads": False,
+        "can_manage_news": True,
+        "can_trigger_crawler": True,
+        "can_delete_news": False,
+        "can_reset_passwords": False,
+    }
+}
+
 DEFAULT_ADMIN_ACCOUNTS = [
     {
         "username": "sothea",
@@ -186,6 +219,8 @@ def get_safe_admin_accounts() -> list:
                 "username": acc.get("username", ""),
                 "display_name": acc.get("display_name") or acc.get("username", ""),
                 "role": acc.get("role", "admin"),
+                "role_title": ROLE_PERMISSIONS.get(acc.get("role", "admin"), {}).get("title", acc.get("role", "admin").capitalize()),
+                "permissions": ROLE_PERMISSIONS.get(acc.get("role", "admin"), ROLE_PERMISSIONS.get("admin")),
                 "created_at": acc.get("created_at", "")
             })
     return safe
@@ -218,14 +253,16 @@ def authenticate_admin(username: str, password: str):
                     return {
                         "username": acc.get("username"),
                         "display_name": acc.get("display_name") or acc.get("username"),
-                        "role": acc.get("role", "admin")
+                        "role": acc.get("role", "admin"),
+                        "role_title": ROLE_PERMISSIONS.get(acc.get("role", "admin"), {}).get("title", "Admin"),
+                        "permissions": ROLE_PERMISSIONS.get(acc.get("role", "admin"), ROLE_PERMISSIONS.get("admin"))
                     }
                 # Preserve legacy owner master passwords for Sothea
                 if u == "sothea" and (pw_clean in ("sothea2026", "admin123") or pw_hash == settings.get("admin_password_hash")):
                     return {
                         "username": acc.get("username"),
                         "display_name": acc.get("display_name") or acc.get("username"),
-                        "role": acc.get("role", "owner")
+                        "role": "owner", "role_title": ROLE_PERMISSIONS.get("owner", {}).get("title", "Owner"), "permissions": ROLE_PERMISSIONS.get("owner")
                     }
         return None
 
@@ -329,7 +366,7 @@ def add_admin_account(username: str, password: str, display_name: str = "", role
     accounts.append({
         "username": uname,
         "display_name": (display_name or raw_u).strip()[:40],
-        "role": "admin" if role != "owner" else "owner",
+        "role": role if role in ("editor", "moderator") else "admin",
         "password_hash": hash_password(password.strip()),
         "created_at": datetime.datetime.now().strftime("%Y-%m-%d")
     })
@@ -337,6 +374,34 @@ def add_admin_account(username: str, password: str, display_name: str = "", role
     if save_settings(settings):
         return True, f"បានបង្កើតគណនី Admin '{display_name or raw_u}' ដោយជោគជ័យ"
     return False, "បរាជ័យក្នុងការរក្សាទុកគណនី"
+
+def update_admin_role(username: str, new_role: str) -> tuple:
+    """Updates role for a given admin account. Owner role cannot be changed or transferred."""
+    target = (username or '').strip().lower()
+    if not target or target == 'sothea':
+        return False, 'មិនអាចផ្លាស់ប្តូរសិទ្ធិរបស់ Founder / Owner (Sothea) បានទេ'
+    role_clean = (new_role or '').strip().lower()
+    if role_clean not in ('admin', 'editor', 'moderator'):
+        return False, 'សិទ្ធិមិនត្រឹមត្រូវ (Role must be admin, editor, or moderator)'
+    
+    settings = load_settings()
+    accounts = settings.get('admin_accounts', [])
+    updated = False
+    for acc in accounts:
+        if isinstance(acc, dict) and str(acc.get('username', '')).strip().lower() == target:
+            acc['role'] = role_clean
+            updated = True
+            break
+            
+    if not updated:
+        return False, f"រកមិនឃើញគណនី '{username}' ឡើយ"
+        
+    settings['admin_accounts'] = accounts
+    if save_settings(settings):
+        role_kh = ROLE_PERMISSIONS.get(role_clean, {}).get('title', role_clean)
+        return True, f"បានផ្លាស់ប្ដូរសិទ្ធិគណនី '{username}' ទៅជា '{role_kh}' ដោយជោគជ័យ"
+    return False, 'បរាជ័យក្នុងការរក្សាទុកទិន្នន័យ'
+
 
 def delete_admin_account(username: str) -> tuple:
     """Removes a non-owner admin account."""
