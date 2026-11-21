@@ -863,9 +863,9 @@
                     </div>
 
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-800 pb-3">
-                        <div class="flex items-center space-x-2 text-amber-400 font-bold text-sm sm:text-base">
-                            <i data-lucide="newspaper" class="w-4 h-4 text-red-500"></i>
-                            <span>អត្ថបទរាយការណ៍លម្អិត និងការវិភាគយុទ្ធសាស្ត្រ (In-Depth Report)</span>
+                        <div class="flex items-center space-x-2 text-emerald-400 font-bold text-sm sm:text-base">
+                            <i data-lucide="newspaper" class="w-4 h-4 text-emerald-400"></i>
+                            <span>ខ្លឹមសារព័ត៌មានពិស្ដារពេញលេញ (Full In-Depth Article)</span>
                         </div>
                         <div class="flex items-center space-x-2">
                             <!-- Font Size Controls (A- / A+) -->
@@ -2065,11 +2065,11 @@ function filterAndRenderArticles() {
                             <!-- Khmer Summary Box -->
                             <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-3 text-xs text-slate-300 space-y-1">
                                 <div class="flex items-center space-x-1.5 text-amber-400 font-semibold text-[11px]">
-                                    <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-                                    <span>អត្ថបទសង្ខេប</span>
+                                    <i data-lucide="book-open" class="w-3.5 h-3.5 text-emerald-400"></i>
+                                    <span class="text-emerald-400 font-bold">ខ្លឹមសារពិស្ដារ (ចុចអានពេញលេញ)</span>
                                 </div>
                                 <p class="text-slate-300 leading-relaxed text-xs" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
-                                    ${getHeroShortTeaser(art.summary_kh) || 'កំពុងទាញយកសេចក្តីសង្ខេប...'}
+                                    ${getHeroShortTeaser(art.summary_kh) || 'កំពុងទាញយកអត្ថបទពិស្ដារ...'}
                                 </p>
                             </div>
 
@@ -2470,7 +2470,7 @@ function filterAndRenderArticles() {
 
             // Detailed In-Depth 3-Paragraph Report Formatting with Interactive Stepper & Zoom
             currentModalArt = art;
-            const rawSummary = art.summary_kh || 'កំពុងទាញយកសេចក្តីសង្ខេបពិស្តារ...';
+            const rawSummary = art.summary_kh || 'កំពុងទាញយកអត្ថបទពិស្ដារ...';
             currentModalParagraphs = rawSummary.split(/\n\s*\n/).filter(p => p.trim().length > 0);
 
             // Client-side guarantee: Always format into 3 distinct structured sections (Primary, Tactical, Impact)
@@ -2497,7 +2497,7 @@ function filterAndRenderArticles() {
                 );
             }
 
-            modalActiveSectionIndex = 0; // Default: Section 0 expanded with Next button to Section 1
+            modalActiveSectionIndex = -1; // Default: Full continuous in-depth article view (អត្ថបទពិស្ដារ)
             renderModalSummary();
 
             // Meta Information
@@ -2596,14 +2596,14 @@ function filterAndRenderArticles() {
             const paragraphs = currentModalParagraphs;
             const fontClass = MODAL_FONT_SIZES[modalFontSizeLevel].textClass;
 
-            // Render Nav Pills
+            // Render Reading Navigator Pills
             if (pillsBox) {
                 pillsBox.innerHTML = '';
                 const steps = [
+                    { id: -1, label: '📖 អានអត្ថបទពិស្ដារពេញលេញ', color: 'bg-emerald-600 text-white font-bold' },
                     { id: 0, label: '① ខ្លឹមសារចម្បង', color: 'bg-amber-500 text-slate-950 font-bold' },
                     { id: 1, label: '② យុទ្ធសាស្ត្រយោធា', color: 'bg-blue-600 text-white font-bold' },
-                    { id: 2, label: '③ ផលប៉ះពាល់', color: 'bg-emerald-600 text-white font-bold' },
-                    { id: -1, label: 'បង្ហាញទាំងអស់', color: 'bg-slate-700 text-white font-bold' }
+                    { id: 2, label: '③ ផលប៉ះពាល់', color: 'bg-cyan-600 text-white font-bold' }
                 ];
 
                 steps.forEach(st => {
@@ -2620,17 +2620,73 @@ function filterAndRenderArticles() {
 
             summaryBox.innerHTML = '';
 
-            if (!paragraphs || paragraphs.length < 2) {
-                const rawText = paragraphs && paragraphs.length > 0 ? paragraphs.join('\n\n') : 'កំពុងទាញយកសេចក្តីសង្ខេប...';
+            if (!paragraphs || paragraphs.length === 0) {
                 summaryBox.innerHTML = `
-                    <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 shadow-sm">
-                        <p class="text-slate-100 ${fontClass} text-justify leading-relaxed">${rawText}</p>
+                    <div class="p-4 sm:p-5 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-sm">
+                        <p class="text-slate-100 ${fontClass} text-justify leading-relaxed">កំពុងទាញយកអត្ថបទពិស្ដារ...</p>
                     </div>
                 `;
                 lucide.createIcons();
                 return;
             }
 
+            // MODE A: Full Continuous In-Depth Article Reading Experience (Default -1)
+            if (modalActiveSectionIndex === -1) {
+                const originalUrl = currentModalArt ? currentModalArt.link : '#';
+                const sourceName = currentModalArt ? (currentModalArt.source || 'International Media') : 'International Media';
+                
+                let fullHtml = `
+                    <div class="space-y-4 p-4 sm:p-6 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-xl">
+                        <div class="flex items-center justify-between pb-3 border-b border-slate-800/80">
+                            <div class="flex items-center space-x-2 text-emerald-400 font-bold text-xs sm:text-sm">
+                                <i data-lucide="book-open-check" class="w-4 h-4"></i>
+                                <span>ខ្លឹមសារព័ត៌មានពិស្ដារពេញលេញ (${paragraphs.length} វគ្គលម្អិត)</span>
+                            </div>
+                            <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                                📰 អានពិស្ដារ
+                            </span>
+                        </div>
+                `;
+
+                paragraphs.forEach((pText, pIdx) => {
+                    const cfg = MODAL_SECTION_CONFIG[pIdx] || {
+                        fullTitle: `▪ ការវិភាគ និងអង្គហេតុបន្ថែម វគ្គទី ${pIdx + 1}`,
+                        color: 'text-slate-300',
+                        icon: 'file-text'
+                    };
+                    const isLead = (pIdx === 0);
+                    fullHtml += `
+                        <div class="space-y-1.5 ${pIdx > 0 ? 'pt-4 border-t border-slate-800/60' : ''}">
+                            <h4 class="text-xs sm:text-sm font-bold ${cfg.color} flex items-center gap-2">
+                                <i data-lucide="${cfg.icon}" class="w-3.5 h-3.5"></i>
+                                <span>${cfg.fullTitle}</span>
+                            </h4>
+                            <p class="text-slate-100 ${fontClass} text-justify leading-relaxed sm:leading-loose ${isLead ? 'font-medium text-slate-50' : 'text-slate-200'}">
+                                ${pText.trim()}
+                            </p>
+                        </div>
+                    `;
+                });
+
+                fullHtml += `
+                        <div class="pt-4 mt-4 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+                            <div class="text-slate-400 text-[11px] flex items-center gap-1.5">
+                                <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
+                                <span>ប្រភពដើម៖ <strong class="text-white">${escapeHtml(sourceName)}</strong> • រៀបរៀងជាភាសាខ្មែរពិស្ដារដោយ Sothea Hot News</span>
+                            </div>
+                            <a href="${originalUrl}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs flex items-center space-x-1.5 transition border border-slate-700 hover:text-white">
+                                <span>អានកាសែតដើម</span>
+                                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                            </a>
+                        </div>
+                    </div>
+                `;
+                summaryBox.innerHTML = fullHtml;
+                lucide.createIcons();
+                return;
+            }
+
+            // MODE B: Section Zoom View (if user clicked a specific section pill)
             paragraphs.forEach((pText, pIdx) => {
                 const cfg = MODAL_SECTION_CONFIG[pIdx] || {
                     id: pIdx,
@@ -2642,74 +2698,37 @@ function filterAndRenderArticles() {
                     icon: 'file-text'
                 };
 
-                const isExpanded = (modalActiveSectionIndex === pIdx || modalActiveSectionIndex === -1);
+                const isExpanded = (modalActiveSectionIndex === pIdx);
                 const pCard = document.createElement('div');
                 pCard.id = `summary-card-sec-${pIdx}`;
 
                 if (isExpanded) {
-                    // Expanded Reader Card with Large Comfortable Font and Next Button
-                    let actionButtonsHtml = '';
-                    if (pIdx === 0) {
-                        actionButtonsHtml = `
-                            <div class="pt-3.5 mt-3 border-t border-amber-500/20 flex items-center justify-end">
-                                <button onclick="focusSummarySection(1)" class="w-full sm:w-auto px-4 sm:px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-xs sm:text-sm flex items-center justify-between sm:justify-center space-x-2 shadow-lg shadow-blue-950/60 cursor-pointer transition active:scale-95 border border-blue-400/30">
-                                    <div class="flex items-center space-x-2 text-left">
-                                        <i data-lucide="arrow-right-circle" class="w-4 h-4 text-blue-200"></i>
-                                        <span>បន្ទាប់ ➔ ▪ បរិបទយុទ្ធសាស្ត្រយោធា និងភូមិសាស្ត្រនយោបាយ</span>
-                                    </div>
-                                    <i data-lucide="chevron-right" class="w-4 h-4 text-white"></i>
-                                </button>
-                            </div>
-                        `;
-                    } else if (pIdx === 1) {
-                        actionButtonsHtml = `
-                            <div class="pt-3.5 mt-3 border-t border-blue-500/20 flex flex-col sm:flex-row items-center justify-between gap-2">
-                                <button onclick="focusSummarySection(0)" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs sm:text-sm flex items-center justify-center space-x-1.5 transition cursor-pointer border border-slate-700">
-                                    <i data-lucide="arrow-left" class="w-4 h-4 text-amber-400"></i>
-                                    <span>⬅ ត្រឡប់៖ ខ្លឹមសារចម្បង</span>
-                                </button>
-                                <button onclick="focusSummarySection(2)" class="w-full sm:w-auto px-4 sm:px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs sm:text-sm flex items-center justify-between sm:justify-center space-x-2 shadow-lg shadow-emerald-950/60 cursor-pointer transition active:scale-95 border border-emerald-400/30">
-                                    <div class="flex items-center space-x-2 text-left">
-                                        <i data-lucide="arrow-right-circle" class="w-4 h-4 text-emerald-200"></i>
-                                        <span>បន្ទាប់ ➔ ▪ ផលប៉ះពាល់ និងការវិវត្តបន្ត</span>
-                                    </div>
-                                    <i data-lucide="chevron-right" class="w-4 h-4 text-white"></i>
-                                </button>
-                            </div>
-                        `;
-                    } else if (pIdx === 2) {
-                        const originalUrl = currentModalArt ? currentModalArt.link : '#';
-                        actionButtonsHtml = `
-                            <div class="pt-3.5 mt-3 border-t border-emerald-500/20 flex flex-col sm:flex-row items-center justify-between gap-2">
-                                <button onclick="focusSummarySection(1)" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs sm:text-sm flex items-center justify-center space-x-1.5 transition cursor-pointer border border-slate-700">
-                                    <i data-lucide="arrow-left" class="w-4 h-4 text-blue-400"></i>
-                                    <span>⬅ ត្រឡប់៖ បរិបទយុទ្ធសាស្ត្រយោធា</span>
-                                </button>
-                                <a href="${originalUrl}" target="_blank" rel="noopener noreferrer" class="w-full sm:w-auto px-4 sm:px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs sm:text-sm flex items-center justify-center space-x-2 shadow-lg shadow-red-950/60 cursor-pointer transition active:scale-95">
-                                    <span>ចូលអានកាសែតដើមពេញលេញ</span>
-                                    <i data-lucide="external-link" class="w-4 h-4"></i>
-                                </a>
-                            </div>
-                        `;
-                    }
-
                     pCard.className = `p-4 sm:p-5 rounded-2xl ${cfg.borderActive} space-y-2 transition duration-300`;
                     pCard.innerHTML = `
-                        <div class="flex items-center justify-between border-b border-slate-800/80 pb-2 cursor-pointer" onclick="focusSummarySection(${pIdx})">
+                        <div class="flex items-center justify-between border-b border-slate-800/80 pb-2 cursor-pointer" onclick="focusSummarySection(-1)">
                             <div class="flex items-center space-x-2 text-xs sm:text-sm font-bold ${cfg.color}">
                                 <i data-lucide="${cfg.icon}" class="w-4 h-4"></i>
                                 <span>${cfg.fullTitle}</span>
                             </div>
-                            <span class="bg-slate-800/80 text-amber-300 text-[10px] font-bold px-2 py-0.5 rounded-full border border-slate-700 flex items-center space-x-1">
-                                <i data-lucide="book-open" class="w-3 h-3 text-amber-400"></i>
-                                <span>កំពុងអាន</span>
+                            <span class="bg-slate-800/80 text-amber-300 text-[10px] font-bold px-2 py-0.5 rounded-full border border-slate-700 flex items-center space-x-1 cursor-pointer" onclick="focusSummarySection(-1)">
+                                <i data-lucide="maximize-2" class="w-3 h-3 text-emerald-400"></i>
+                                <span>អានពិស្ដារទាំងអស់</span>
                             </span>
                         </div>
                         <p class="text-slate-100 ${fontClass} text-justify pt-1">${pText.trim()}</p>
-                        ${modalActiveSectionIndex !== -1 ? actionButtonsHtml : ''}
+                        <div class="pt-3 mt-3 border-t border-slate-800/80 flex items-center justify-between">
+                            <button onclick="focusSummarySection(-1)" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs flex items-center gap-1.5 cursor-pointer">
+                                <i data-lucide="book-open" class="w-3.5 h-3.5 text-emerald-400"></i>
+                                <span>បង្ហាញអត្ថបទពិស្ដារពេញលេញ</span>
+                            </button>
+                            ${pIdx < paragraphs.length - 1 ? `
+                                <button onclick="focusSummarySection(${pIdx + 1})" class="px-3.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-xs flex items-center gap-1.5 cursor-pointer">
+                                    <span>វគ្គបន្ទាប់ ➔</span>
+                                </button>
+                            ` : ''}
+                        </div>
                     `;
                 } else {
-                    // Collapsed Compact Preview Card (Tap to Expand / Zoom)
                     pCard.className = "p-3 sm:p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 hover:border-slate-700 hover:bg-slate-900/90 transition cursor-pointer flex items-center justify-between group";
                     pCard.onclick = () => focusSummarySection(pIdx);
                     pCard.innerHTML = `
@@ -2723,7 +2742,7 @@ function filterAndRenderArticles() {
                             </div>
                         </div>
                         <span class="text-xs text-amber-400 font-medium flex items-center space-x-1 bg-slate-800 px-2 py-1 rounded-lg border border-slate-700 group-hover:border-amber-500/50 flex-shrink-0 ml-2">
-                            <span>ចុចពង្រីកអាន</span>
+                            <span>ចុចពង្រីក</span>
                             <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
                         </span>
                     `;

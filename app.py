@@ -1098,7 +1098,7 @@ def translate_to_khmer(text: str) -> str:
     
     return fallback_trans
 
-def generate_khmer_summary(title_en: str, source: str, category_key: str) -> str:
+def generate_khmer_summary(title_en: str, source: str, category_key: str, article_text: str = "") -> str:
     """Generates an extensive, in-depth 3-paragraph journalistic report and analysis in Khmer."""
     cache_key = f"{title_en}|{category_key}"
     if cache_key in SUMMARY_CACHE:
@@ -1114,7 +1114,7 @@ def generate_khmer_summary(title_en: str, source: str, category_key: str) -> str
                 f"Event Headline: {title_en}\n"
                 f"News Source: {source}\n"
                 f"Category: {category_key}\n"
-                f"Write an extensive, comprehensive 3-paragraph news report in articulate, natural Khmer (ភាសាខ្មែរ) containing around 250 to 320 words:\n"
+                f"Write an extensive, comprehensive and IN-DEPTH news report (អត្ថបទព័ត៌មានពិស្ដារពេញលេញ មិនសង្ខេបទេ) in articulate, natural Khmer (ភាសាខ្មែរ) containing 400 to 550 words across 4 rich paragraphs:\n"
                 f"Paragraph 1 (Primary Report & Facts - ខ្លឹមសារចម្បង និងព្រឹត្តិការណ៍ជាក់ស្តែង): Comprehensive, detailed factual narrative of what occurred, context, actors involved, military/official statements, and verified timeline (at least 100-140 words).\n"
                 f"Paragraph 2 (Tactical & Strategic Military Context - បរិបទយុទ្ធសាស្ត្រយោធា និងភូមិសាស្ត្រនយោបាយ): In-depth military analysis, troop movements, weapons technology, and defense strategies involved (around 70-90 words).\n"
                 f"Paragraph 3 (Impact & Future Outlook - ផលប៉ះពាល់ ស្ថានភាពមនុស្សធម៌ និងការវិវត្តបន្ត): Geopolitical repercussions, civilian/humanitarian impact, and future outlook (around 70-90 words).\n"
@@ -1425,7 +1425,7 @@ def fetch_category_news(category_key: str, count: int = 12):
                         continue
                         
                     kh_title = translate_to_khmer(title)
-                    kh_summary = generate_khmer_summary(title, source_name, category_key)
+                    kh_summary = generate_khmer_summary(title, source_name, category_key, article_text=media_info.get("article_text", ""))
                     is_nuclear = bool(category_key == "nuclear" or any(k in title.lower() for k in ['nuclear', 'atomic', 'radiation', 'uranium', 'plutonium', 'warhead', 'icbm', 'nuke']))
                     
                     video_url = direct_video or ARTICLE_VIDEO_CACHE.get(title.strip().lower(), "")
@@ -1521,7 +1521,7 @@ def fetch_category_news(category_key: str, count: int = 12):
                     if not is_trusted_source(cand["source"], real_link):
                         return None
                     kh_title = translate_to_khmer(cand["title"])
-                    kh_summary = generate_khmer_summary(cand["title"], cand["source"], category_key)
+                    kh_summary = generate_khmer_summary(cand["title"], cand["source"], category_key, article_text=media_info.get("article_text", ""))
                     is_nuclear = bool(category_key == "nuclear" or any(k in cand["title"].lower() for k in ['nuclear', 'atomic', 'radiation', 'uranium', 'plutonium', 'warhead', 'icbm', 'nuke']))
                     
                     v_url = media_info.get("video_url") or ARTICLE_VIDEO_CACHE.get(cand["title"].strip().lower(), "")
@@ -1694,7 +1694,7 @@ def _execute_full_news_scrape(target_category: str = "all") -> list:
             existing_summary = al.get("summary_kh", "").strip()
             paras = [p.strip() for p in existing_summary.split("\n\n") if p.strip()]
             if len(paras) < 3:
-                full_summary = generate_khmer_summary(al.get("title_en", ""), al.get("source", "Breaking News Alert"), cat_key)
+                full_summary = generate_khmer_summary(al.get("title_en", ""), al.get("source", "Breaking News Alert"), cat_key, article_text=media_info.get("article_text", ""))
             else:
                 full_summary = existing_summary
 

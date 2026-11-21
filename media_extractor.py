@@ -198,6 +198,18 @@ def extract_real_article_media(url: str, title: str = "", category_hint: str = "
                     result['video_url'] = f"https://www.youtube.com/embed/{yt_match.group(1)}"
                     break
 
+        # 3. Extract authentic in-depth article body text
+        extracted_paras = []
+        article_elem = soup.find('article') or soup.find(class_=re.compile(r'article-body|story-body|entry-content|post-content|main-content|story-content', re.I)) or soup
+        for p in article_elem.find_all('p'):
+            t = p.get_text(strip=True)
+            if len(t) > 70 and not any(bad in t.lower() for bad in ['cookie', 'subscribe', 'all rights reserved', 'advertisement', 'sign up', 'newsletter', 'privacy policy', 'terms of service', 'read more:', 'follow us on']):
+                extracted_paras.append(t)
+                if len(extracted_paras) >= 8:
+                    break
+        if extracted_paras:
+            result['article_text'] = "\n\n".join(extracted_paras)
+
     # If authentic news report video not embedded, resolve via YouTube
     if not result['video_url'] and title:
         try:
