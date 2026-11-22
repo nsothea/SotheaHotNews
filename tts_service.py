@@ -205,7 +205,7 @@ def _generate_edge_neural_tts(chunks: list, voice_id: str, output_path: str, rat
                     tmp_chunk = f"{output_path}.chk_{idx}_{attempt}.tmp"
                     try:
                         comm = edge_tts.Communicate(chunk_text, voice_id, rate=rate, pitch="+0Hz")
-                        await asyncio.wait_for(comm.save(tmp_chunk), timeout=7.5)
+                        await asyncio.wait_for(comm.save(tmp_chunk), timeout=12.0)
                         data = b""
                         if os.path.exists(tmp_chunk):
                             with open(tmp_chunk, "rb") as f:
@@ -227,7 +227,7 @@ def _generate_edge_neural_tts(chunks: list, voice_id: str, output_path: str, rat
                 return idx, b""
 
         async def _run():
-            sem = asyncio.Semaphore(3)
+            sem = asyncio.Semaphore(4)
             tasks = [_gen_chunk(sem, c, i) for i, c in enumerate(chunks)]
             results = await asyncio.gather(*tasks, return_exceptions=True)
             valid = []
@@ -306,7 +306,7 @@ def generate_khmer_audio(text: str, cache_key: str = "", voice: str = "piseth", 
     (Piseth or Sreymom) with guaranteed full-text Google Khmer TTS fallback so the client
     never falls back to English browser speech synthesis.
     """
-    chunks = chunk_khmer_text(text, target_size=450)
+    chunks = chunk_khmer_text(text, target_size=380)
     if not chunks:
         return ""
 
@@ -318,7 +318,7 @@ def generate_khmer_audio(text: str, cache_key: str = "", voice: str = "piseth", 
         voice_id = VOICES["piseth"]
         voice_tag = "piseth"
 
-    key = f"v2_{voice_tag}_{cache_key or ' '.join(chunks)}_{rate}"
+    key = f"v3_full_{voice_tag}_{cache_key or ' '.join(chunks)}_{rate}"
     url_hash = hashlib.md5(key.encode("utf-8")).hexdigest()
     output_path = os.path.join(AUDIO_CACHE_DIR, f"{voice_tag}_{url_hash}.mp3")
 
@@ -340,8 +340,8 @@ def generate_khmer_audio(text: str, cache_key: str = "", voice: str = "piseth", 
 
 def get_article_audio_path(article: dict, voice: str = "piseth") -> str:
     """
-    Constructs a pure-Khmer, broadcast-quality news report script and returns
-    its cached MP3 path. Localizes English outlet names and avoids reading untranslated English titles.
+    Constructs a pure-Khmer, broadcast-quality comprehensive in-depth news report script
+    and returns its cached MP3 path. Reads the full in-depth article report without truncating.
     """
     if not article:
         return ""
@@ -351,31 +351,25 @@ def get_article_audio_path(article: dict, voice: str = "piseth") -> str:
     summary_kh = (article.get("summary_kh") or "").strip()
 
     clean_summary = clean_text_for_speech(summary_kh)
+    clean_title_km = clean_text_for_speech(raw_title_kh)
 
-    # Condense summary to first 2-3 core sentences (~420 chars) for rapid generation & crisp news flash
-    sentences = re.split(r"([។\n]+)", clean_summary)
-    condensed_summary = ""
-    for i in range(0, len(sentences), 2):
-        part = sentences[i]
-        punct = sentences[i + 1] if i + 1 < len(sentences) else "។"
-        if len(condensed_summary) + len(part) + len(punct) <= 420:
-            condensed_summary += part + punct
+    if not clean_summary and clean_title_km:
+        clean_summary = clean_title_km
+
+    # Use full in-depth text without artificial truncation (never condense to 420 chars)
+    if clean_title_km and clean_title_km[:35] not in clean_summary[:250]:
+        if clean_summary.startswith("យោងតាមសេចក្តីរាយការណ៍") or clean_summary.startswith("សេចក្តីរាយការណ៍"):
+            script = clean_summary
         else:
-            if not condensed_summary:
-                condensed_summary = part[:420] + "។"
-            break
-
-    if not condensed_summary:
-        condensed_summary = clean_summary[:420]
-
-    # Only include title if it actually contains Khmer text (never read raw untranslated English titles!)
-    if raw_title_kh and has_khmer_chars(raw_title_kh):
-        clean_title_km = clean_text_for_speech(raw_title_kh)
-        script = f"ព័ត៌មានពី {source_km}។ {clean_title_km}។ {condensed_summary}"
-    elif condensed_summary and has_khmer_chars(condensed_summary):
-        script = f"ព័ត៌មានពី {source_km}។ {condensed_summary}"
+            script = f"ព័ត៌មានពី {source_km}៖ {clean_title_km}។ {clean_summary}"
     else:
+        script = clean_summary
+
+    if not script or not has_khmer_chars(script):
         script = f"ព័ត៌មានទាន់ហេតុការណ៍ពី {source_km}។"
 
-    cache_id = article.get("link") or article.get("title_en") or script
+    # Unique cache key incorporating article link and full script hash
+    script_hash = hashlib.md5(script.encode("utf-8")).hexdigest()[:12]
+    link_or_title = (article.get("link") or article.get("title_en") or "")
+    cache_id = f"v3_full_{link_or_title}_{script_hash}"
     return generate_khmer_audio(script, cache_key=cache_id, voice=voice, rate="-3%")

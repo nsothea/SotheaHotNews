@@ -855,7 +855,7 @@
                                 <span id="modal-voice-name">លោក ពិសិដ្ឋ</span>
                             </button>
                             <span id="modal-speech-time" class="text-[11px] font-mono text-cyan-400 font-semibold">00:00 / 00:00</span>
-                            <button id="modal-speech-speed" onclick="cycleAudioSpeed()" class="px-2 py-1 rounded text-[11px] font-mono font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer" title="ល្បឿនអាន (Playback Speed)">1x</button>
+                            <button id="modal-speech-speed" onclick="cycleAudioSpeed()" class="px-2 py-1 rounded text-[11px] font-mono font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer" title="ល្បឿនអាន (Playback Speed)">1.25x</button>
                             <button onclick="stopAudio()" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-red-400 transition cursor-pointer" title="បញ្ឈប់ (Stop)">
                                 <i data-lucide="square" class="w-4 h-4"></i>
                             </button>
@@ -2512,6 +2512,7 @@ function filterAndRenderArticles() {
             modal.classList.remove('hidden');
             if (typeof updateVoiceUI === 'function') {
                 updateVoiceUI();
+                updateSpeedUI();
             }
             if (typeof updateModalSpeechUI === 'function') {
                 if (currentAudioIndex === index && window.newsAudioPlayer && !window.newsAudioPlayer.paused) {
@@ -3217,9 +3218,35 @@ function filterAndRenderArticles() {
         window.newsAudioPlayer = new Audio();
         let currentAudioIndex = -1;
         let currentAudioArticle = null;
-        let currentAudioSpeed = 1.0;
+        let currentAudioSpeed = 1.25;
+        try {
+            const savedSpeed = parseFloat(localStorage.getItem('news_audio_speed'));
+            if (savedSpeed && [1.0, 1.25, 1.5, 1.75, 2.0].includes(savedSpeed)) {
+                currentAudioSpeed = (savedSpeed === 1.0) ? 1.25 : savedSpeed;
+            }
+        } catch(e) {}
         let currentAudioVoice = localStorage.getItem('news_audio_voice') || 'piseth';
-        const AUDIO_SPEEDS = [1.0, 1.25, 1.5, 0.9];
+        const AUDIO_SPEEDS = [1.25, 1.5, 1.75, 2.0, 1.0];
+
+        // Ensure playbackRate persists whenever new audio is loaded or starts playing
+        window.newsAudioPlayer.addEventListener('play', () => {
+            if (window.newsAudioPlayer && currentAudioSpeed) {
+                window.newsAudioPlayer.playbackRate = currentAudioSpeed;
+            }
+        });
+        window.newsAudioPlayer.addEventListener('loadedmetadata', () => {
+            if (window.newsAudioPlayer && currentAudioSpeed) {
+                window.newsAudioPlayer.playbackRate = currentAudioSpeed;
+            }
+        });
+
+        function updateSpeedUI() {
+            const speedText = currentAudioSpeed === 1.0 ? '1x' : `${currentAudioSpeed}x`;
+            const dockSpeedBtn = document.getElementById('dock-speed-btn');
+            const modalSpeedBtn = document.getElementById('modal-speech-speed');
+            if (dockSpeedBtn) dockSpeedBtn.textContent = speedText;
+            if (modalSpeedBtn) modalSpeedBtn.textContent = speedText;
+        }
 
         function updateVoiceUI() {
             const isPiseth = currentAudioVoice === 'piseth';
@@ -3245,6 +3272,7 @@ function filterAndRenderArticles() {
             }
         }
         updateVoiceUI();
+        updateSpeedUI();
 
         function formatAudioTime(seconds) {
             if (isNaN(seconds) || seconds < 0) return '00:00';
@@ -3285,11 +3313,8 @@ function filterAndRenderArticles() {
 
             const linkParam = encodeURIComponent(art.link || '');
             const titleParam = encodeURIComponent(art.title_en || art.title_kh || '');
-            // Include Khmer text fallback so server still generates Khmer MP3 even right after a Render restart
-            const khFallbackText = `${art.title_kh || ''}។ ${(art.summary_kh || '').slice(0, 420)}`.trim();
-            const textParam = encodeURIComponent(khFallbackText);
             const voiceParam = retryAttempt > 0 ? 'sreymom' : currentAudioVoice;
-            const audioUrl = `/api/news-speech?link=${linkParam}&title=${titleParam}&text=${textParam}&voice=${voiceParam}`;
+            const audioUrl = `/api/news-speech?link=${linkParam}&title=${titleParam}&voice=${voiceParam}`;
 
             window.newsAudioPlayer.src = audioUrl;
             window.newsAudioPlayer.playbackRate = currentAudioSpeed;
@@ -3297,6 +3322,9 @@ function filterAndRenderArticles() {
             window.newsAudioPlayer.play()
                 .then(() => {
                     if (audioSeq !== activeAudioSeq) return;
+                    if (window.newsAudioPlayer) {
+                        window.newsAudioPlayer.playbackRate = currentAudioSpeed;
+                    }
                     if ('speechSynthesis' in window) {
                         window.speechSynthesis.cancel();
                     }
@@ -3427,16 +3455,15 @@ function filterAndRenderArticles() {
 
         function cycleAudioSpeed() {
             const currentIdx = AUDIO_SPEEDS.indexOf(currentAudioSpeed);
-            const nextIdx = (currentIdx + 1) % AUDIO_SPEEDS.length;
+            const nextIdx = currentIdx >= 0 ? (currentIdx + 1) % AUDIO_SPEEDS.length : 0;
             currentAudioSpeed = AUDIO_SPEEDS[nextIdx];
+            try {
+                localStorage.setItem('news_audio_speed', currentAudioSpeed);
+            } catch(e) {}
             if (window.newsAudioPlayer) {
                 window.newsAudioPlayer.playbackRate = currentAudioSpeed;
             }
-            const speedText = currentAudioSpeed === 1.0 ? '1x' : `${currentAudioSpeed}x`;
-            const dockSpeedBtn = document.getElementById('dock-speed-btn');
-            const modalSpeedBtn = document.getElementById('modal-speech-speed');
-            if (dockSpeedBtn) dockSpeedBtn.textContent = speedText;
-            if (modalSpeedBtn) modalSpeedBtn.textContent = speedText;
+            updateSpeedUI();
         }
 
         function closeAudioDock() {
@@ -5018,8 +5045,8 @@ function filterAndRenderArticles() {
                 <button onclick="forwardAudio(10)" class="hidden md:flex p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer" title="ទៅមុខ ១០ វិនាទី (+10s)">
                     <i data-lucide="rotate-cw" class="w-4 h-4"></i>
                 </button>
-                <button id="dock-speed-btn" onclick="cycleAudioSpeed()" class="inline-flex items-center justify-center text-[11px] font-mono font-bold text-cyan-300 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-cyan-500/40 hover:border-cyan-400 transition cursor-pointer shrink-0 shadow-sm" title="ល្បឿនអាន (Playback Speed: 1x, 1.25x, 1.5x, 2x)">
-                    1x
+                <button id="dock-speed-btn" onclick="cycleAudioSpeed()" class="inline-flex items-center justify-center text-[11px] font-mono font-bold text-cyan-300 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-cyan-500/40 hover:border-cyan-400 transition cursor-pointer shrink-0 shadow-sm" title="ល្បឿនអាន (Playback Speed: 1.25x, 1.5x, 1.75x, 2x, 1x)">
+                    1.25x
                 </button>
                 
             </div>

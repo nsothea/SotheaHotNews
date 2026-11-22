@@ -1411,6 +1411,7 @@ def fetch_category_news(category_key: str, count: int = 12):
                         continue
                         
                     link = el.findtext("link", default="").strip()
+                    media_info = {}
                     real_photos, is_real, direct_video = extract_all_real_photos_from_item(el)
                     if not real_photos and link and feed_meta_fetches < 3:
                         feed_meta_fetches += 1
@@ -1889,13 +1890,13 @@ def image_proxy():
         print(f"[!] Image proxy fallback for {raw_url[:60]}: {e}", file=sys.stderr)
         return Response(FALLBACK_NEWS_SVG, mimetype="image/svg+xml")
 
-@app.route("/api/news-speech")
+@app.route("/api/news-speech", methods=["GET", "POST"])
 def api_news_speech():
     """Serves high-quality natural Khmer spoken audio for any news report using Microsoft Deep Neural voices."""
-    link = request.args.get("link", "").strip()
-    title = request.args.get("title", "").strip()
-    text = request.args.get("text", "").strip()
-    voice = request.args.get("voice", "piseth").strip().lower()
+    link = request.values.get("link", "").strip()
+    title = request.values.get("title", "").strip()
+    text = request.values.get("text", "").strip()
+    voice = request.values.get("voice", "piseth").strip().lower()
     
     article = None
     if link or title:
@@ -1908,6 +1909,15 @@ def api_news_speech():
             if title and (a.get("title_en", "").strip().lower() == title.lower() or a.get("title_kh", "").strip() == title):
                 article = a
                 break
+        if not article:
+            disk_db = load_news_database()
+            for a in disk_db:
+                if link and a.get("link", "").strip() == link:
+                    article = a
+                    break
+                if title and (a.get("title_en", "").strip().lower() == title.lower() or a.get("title_kh", "").strip() == title):
+                    article = a
+                    break
                 
     import tts_service
     if article:

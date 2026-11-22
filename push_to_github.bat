@@ -7,12 +7,13 @@ echo ========================================================
 echo.
 cd /d "D:\AI_Project\News"
 "C:\Program Files\Git\cmd\git.exe" add -A
-"C:\Program Files\Git\cmd\git.exe" commit -m "Update SotheaHotNews: Pure Khmer TTS, Category tabs fix, and Khmera admin account"
+"C:\Program Files\Git\cmd\git.exe" commit -m "Update SotheaHotNews: Full In-Depth News Audio Reporting, Default 1.25x Speed, and Founder RBAC"
 "C:\Program Files\Git\cmd\git.exe" push -u origin main
 echo.
 if %errorlevel% equ 0 (
     echo ========================================================
     echo   [SUCCESS] Upload to GitHub Successful!
+    echo   Repo: https://github.com/nsothea/SotheaHotNews
     echo ========================================================
 ) else (
     echo ========================================================
