@@ -247,6 +247,18 @@
                     >
                 </div>
 
+                <!-- Cambodia Fuel Price Button (Prominent in Header - Never Cut Off) -->
+                <button 
+                    onclick="openFuelPriceModal()" 
+                    id="header-fuel-btn"
+                    class="flex items-center space-x-1.5 bg-gradient-to-r from-red-950/90 to-amber-950/90 hover:from-red-900 hover:to-amber-900 text-amber-300 hover:text-white border border-amber-500/60 hover:border-amber-400 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition shadow-sm cursor-pointer whitespace-nowrap group"
+                    title="ចុចដើម្បីមើលតារាងតម្លៃប្រេងសាំង Caltex, Total, Tela (ក្រសួងពាណិជ្ជកម្ម)"
+                >
+                    <i data-lucide="fuel" class="w-4 h-4 text-amber-400 group-hover:scale-110 transition"></i>
+                    <span>⛽ តម្លៃសាំងកម្ពុជា</span>
+                    <span class="text-[10px] bg-red-600 text-white px-1.5 py-0.2 rounded font-black hidden sm:inline">៤,០៥០៛</span>
+                </button>
+
                 <!-- Contact / Feedback Button -->
                 <button 
                     onclick="openBugReportModal()" 
@@ -336,12 +348,6 @@
                 <button onclick="showVideoTab()" data-cat="videos" class="cat-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition whitespace-nowrap text-amber-400 hover:bg-slate-800 hover:text-amber-300 flex items-center space-x-1.5">
                     <i data-lucide="video" class="w-4 h-4 text-red-500 flex-shrink-0"></i>
                     <span>ផ្សាយផ្ទាល់ ២៤/៧</span>
-                </button>
-                <!-- 10. តារាងថ្លៃសាំង Caltex, Total, Tela (Modal Trigger) -->
-                <button onclick="openFuelPriceModal()" class="cat-btn px-3 py-1.5 rounded-lg text-sm font-semibold transition whitespace-nowrap text-amber-300 hover:text-white bg-amber-500/10 hover:bg-amber-500/25 border border-amber-500/40 hover:border-amber-400 flex items-center space-x-1.5 cursor-pointer shadow-sm group" title="ចុចដើម្បីមើលតារាងតម្លៃប្រេងសាំង Caltex, Total, Tela (ក្រសួងពាណិជ្ជកម្ម)">
-                    <i data-lucide="fuel" class="w-4 h-4 text-amber-400 group-hover:scale-110 transition"></i>
-                    <span>⛽ តម្លៃសាំងកម្ពុជា</span>
-                    <span class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-red-600 text-white animate-pulse">ថ្មី</span>
                 </button>
             </div>
         </div>
@@ -1455,6 +1461,7 @@
             const modal = document.getElementById('fuel-price-modal');
             if (modal) {
                 modal.classList.remove('hidden');
+                modal.classList.add('flex');
                 document.body.style.overflow = 'hidden';
                 if (window.lucide) lucide.createIcons();
             }
@@ -1464,6 +1471,7 @@
             const modal = document.getElementById('fuel-price-modal');
             if (modal) {
                 modal.classList.add('hidden');
+                modal.classList.remove('flex');
                 document.body.style.overflow = 'auto';
             }
         }
