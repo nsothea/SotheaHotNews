@@ -1498,8 +1498,26 @@ def _execute_full_news_scrape(target_category: str = "all") -> list:
 
             existing_summary = al.get("summary_kh", "").strip()
             paras = [p.strip() for p in existing_summary.split("\n\n") if p.strip()]
-            if len(paras) < 3:
-                full_summary = generate_khmer_summary(al.get("title_en", ""), al.get("source", "Breaking News Alert"), cat_key, article_text=media_info.get("article_text", ""), description=al.get("description", ""), article_url=real_link)
+            canned_phrases = [
+                "កងកម្លាំងនៃភាគីទាំងសងខាងកំពុងប្រឈមមុខដាក់គ្នាយ៉ាងស្វិតស្វាញ",
+                "ភាពតានតឹងបានកើនឡើងដល់កម្រិតប្រកាសអាសន្នខ្ពស់",
+                "ប្រតិបត្តិការវាយប្រហារតាមដែនអាកាស និងការបាញ់មីស៊ីលឆ្លងដែនបានបន្តរង្គោះរង្គើតំបន់ទាំងមូល",
+                "វិបត្តិសង្គ្រាមស៊ីវិលនៅស៊ូដង់ពាក់ព័ន្ធនឹង",
+                "ស្ថានការណ៍ជម្លោះប្រដាប់អាវុធនៅមីយ៉ាន់ម៉ាពាក់ព័ន្ធនឹង",
+                "ព្រឹត្តិការណ៍សំខាន់នៅប្រទេសថៃ និងតំបន់ព្រំដែនជុំវិញ",
+                "ការវិវត្តយោធាជើងទឹកដ៏មានឥទ្ធិពល",
+                "នៅលើសមរភូមិជាក់ស្តែង ការប៉ះទង្គិចគ្នា និងការប្រឈមមុខដាក់គ្នាបានបន្តបង្កើតសម្ពាធ"
+            ]
+            is_canned = any(phrase in existing_summary for phrase in canned_phrases)
+            if len(paras) < 3 or is_canned:
+                full_summary = generate_khmer_summary(
+                    al.get("title_en", ""), 
+                    al.get("source", "Breaking News Alert"), 
+                    cat_key, 
+                    article_text=media_info.get("article_text", ""), 
+                    description=al.get("description", ""), 
+                    article_url=real_link
+                )
             else:
                 full_summary = existing_summary
 
