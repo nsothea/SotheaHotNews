@@ -117,36 +117,70 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-    <!-- Top Breaking Ticker -->
-    <div class="bg-red-600/20 border-b border-red-500/30 text-xs py-2 px-4">
-        <div class="max-w-7xl mx-auto flex items-center justify-between">
-            <div class="flex items-center space-x-2">
-                <span class="flex h-2.5 w-2.5 relative">
+    <!-- Sleek Top Single-Row Strip: Breaking Ticker + Weather, Market Rates & Clock -->
+    <div class="bg-slate-950 border-b border-slate-800/90 text-xs py-1.5 px-3 sm:px-4 text-slate-300">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-3 overflow-x-auto scrollbar-none">
+            <!-- Left: Breaking Headline Ticker -->
+            <div class="flex items-center space-x-2 shrink-0 max-w-sm sm:max-w-md lg:max-w-xl">
+                <span class="flex h-2 w-2 relative shrink-0">
                     <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                    <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500"></span>
+                    <span class="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
                 </span>
-                <span class="font-bold text-red-400 uppercase tracking-wider">ទាន់ហេតុការណ៍ (Breaking) :</span>
-                <span id="ticker-text" class="text-slate-200 truncate max-w-xl md:max-w-3xl">កំពុងទាញយកព័ត៌មានថ្មីៗបំផុត...</span>
+                <span class="font-bold text-red-400 uppercase tracking-wider text-[11px] shrink-0">ទាន់ហេតុការណ៍:</span>
+                <span id="ticker-text" class="text-slate-200 truncate cursor-pointer hover:text-white transition text-xs">កំពុងទាញយកព័ត៌មានថ្មីៗបំផុត...</span>
             </div>
-            <div class="flex items-center space-x-2">
-                <!-- Top Active Audio Quick Controller / Stop Button -->
-                <div id="top-active-audio-indicator" class="hidden flex items-center space-x-1.5 bg-slate-900/90 border border-cyan-500/60 px-2 py-0.5 rounded-full text-xs shadow-md">
+
+            <!-- Right: Weather, Market Glance, Audio Controller, Clock & Sync -->
+            <div class="flex items-center space-x-2 sm:space-x-3 shrink-0 text-slate-400 text-[11px]">
+                <!-- Audio quick-controller (if playing) -->
+                <div id="top-active-audio-indicator" class="hidden flex items-center space-x-1.5 bg-slate-900 border border-cyan-500/60 px-2 py-0.5 rounded-full text-xs shadow-md">
                     <span class="flex h-2 w-2 relative">
                         <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
                         <span class="relative inline-flex rounded-full h-2 w-2 bg-cyan-500"></span>
                     </span>
-                    <span class="text-cyan-300 font-bold text-[10px] sm:text-xs truncate max-w-[90px] sm:max-w-[160px]" id="top-audio-title">កំពុងអានព័ត៌មាន</span>
-                    <button onclick="stopAudio(true)" class="px-2 py-0.5 rounded-full bg-red-600 hover:bg-red-500 text-white font-bold text-[10px] flex items-center space-x-1 cursor-pointer transition shadow" title="បិទសំឡេង (Stop Audio)">
-                        <i data-lucide="square" class="w-2.5 h-2.5 fill-current"></i>
+                    <span class="text-cyan-300 font-bold text-[10px] truncate max-w-[80px]" id="top-audio-title">កំពុងអាន</span>
+                    <button onclick="stopAudio(true)" class="px-1.5 py-0.2 rounded-full bg-red-600 hover:bg-red-500 text-white font-bold text-[9px] flex items-center space-x-0.5 cursor-pointer">
+                        <i data-lucide="square" class="w-2 h-2 fill-current"></i>
                         <span>បិទ</span>
                     </button>
                 </div>
-                <div id="live-sync-indicator" class="flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full bg-emerald-950/70 border border-emerald-500/40 text-[10px] sm:text-xs text-emerald-300 font-medium">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span id="live-sync-text">ផ្សាយផ្ទាល់ ២៤/៧</span>
+
+                <!-- Live Market Glance (Open-Meteo & World Financial API) -->
+                <div id="market-glance-strip" class="flex items-center space-x-2 sm:space-x-2.5 cursor-help" title="ទិន្នន័យទីផ្សារផ្ទាល់ (Live Market API)">
+                    <!-- Weather -->
+                    <div class="flex items-center space-x-1 text-slate-300 hover:text-white transition">
+                        <span id="strip-weather-icon">🌤️</span>
+                        <span>ភ្នំពេញ <strong id="strip-weather-temp" class="text-white font-bold">26°C</strong></span>
+                    </div>
+                    <span class="text-slate-700">•</span>
+                    <!-- USD / KHR Exchange -->
+                    <div class="flex items-center space-x-1 text-slate-300 hover:text-white transition">
+                        <span class="text-emerald-400 font-bold">$</span>
+                        <span>1$ = <strong id="strip-exchange-rate" class="text-emerald-400 font-bold">4,068៛</strong></span>
+                    </div>
+                    <span class="text-slate-700 hidden md:inline">•</span>
+                    <!-- Gold -->
+                    <div class="hidden md:flex items-center space-x-1 text-slate-300 hover:text-white transition">
+                        <span>🪙</span>
+                        <span>មាស <strong id="strip-gold-price" class="text-amber-300 font-bold">$3,668</strong></span>
+                    </div>
+                    <span class="text-slate-700 hidden lg:inline">•</span>
+                    <!-- Oil -->
+                    <div class="hidden lg:flex items-center space-x-1 text-slate-300 hover:text-white transition">
+                        <span>⛽</span>
+                        <span>ប្រេង <strong id="strip-oil-price" class="text-cyan-400 font-bold">$90.84</strong></span>
+                    </div>
                 </div>
-                <div class="hidden sm:flex items-center space-x-2 text-slate-400">
-                    <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                <span class="text-slate-700 hidden sm:inline">•</span>
+                <!-- Live Sync Indicator -->
+                <div id="live-sync-indicator" class="hidden sm:flex items-center space-x-1 text-emerald-400 text-[10px] font-semibold">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span id="live-sync-text">ផ្សាយផ្ទាល់</span>
+                </div>
+                <span class="text-slate-700 hidden sm:inline">•</span>
+                <!-- Clock -->
+                <div class="hidden sm:flex items-center space-x-1 text-slate-400">
+                    <i data-lucide="clock" class="w-3 h-3 text-slate-500"></i>
                     <span id="live-clock">--:--:--</span>
                 </div>
             </div>
@@ -207,49 +241,26 @@
                     >
                 </div>
 
-                <!-- Emergency Alert Center Button -->
-                <button 
-                    onclick="toggleAlertDrawer()" 
-                    id="notif-btn" 
-                    class="relative flex items-center space-x-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-1.5 rounded-lg text-sm transition shadow-sm"
-                    title="មជ្ឈមណ្ឌលជូនដំណឹងបន្ទាន់ (Emergency Alert Center)"
-                >
-                    <i data-lucide="bell" class="w-4 h-4 text-amber-400" id="notif-icon"></i>
-                    <span class="hidden xl:inline text-xs font-medium">ការជូនដំណឹង</span>
-                    <span id="notif-badge" class="hidden absolute -top-1.5 -right-1.5 bg-red-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-slate-900 animate-pulse">0</span>
-                </button>
-
-                <!-- Mobile / Wi-Fi Access Button -->
-                <button 
-                    onclick="openWifiModal()" 
-                    id="wifi-btn" 
-                    class="flex items-center space-x-1.5 bg-emerald-950/70 hover:bg-emerald-900/90 text-emerald-300 hover:text-white border border-emerald-600/50 px-3 py-1.5 rounded-lg text-sm transition shadow-sm cursor-pointer"
-                    title="បើកមើលលើទូរស័ព្ទដៃ ឬ iPad តាមរយៈ Wifi នៅផ្ទះ"
-                >
-                    <i data-lucide="smartphone" class="w-4 h-4 text-emerald-400"></i>
-                    <span class="hidden xl:inline text-xs font-semibold">បើកលើទូរស័ព្ទ (Wifi)</span>
-                </button>
-
-                <!-- Report Bug / Feedback Button -->
+                <!-- Contact / Feedback Button -->
                 <button 
                     onclick="openBugReportModal()" 
                     id="report-bug-btn" 
-                    class="flex items-center space-x-1.5 bg-slate-800 hover:bg-slate-700 text-amber-300 hover:text-amber-200 border border-slate-700 px-2.5 sm:px-3 py-1.5 rounded-lg text-sm transition shadow-sm cursor-pointer"
-                    title="រាយការណ៍បញ្ហា ឬមតិយោបល់ (Report Bugs & Feedback)"
+                    class="flex items-center space-x-1.5 bg-slate-800 hover:bg-slate-700 text-cyan-300 hover:text-cyan-200 border border-slate-700 px-2.5 sm:px-3 py-1.5 rounded-lg text-sm transition shadow-sm cursor-pointer"
+                    title="ទំនាក់ទំនង និងមតិយោបល់ (Contact & Feedback)"
                 >
-                    <i data-lucide="message-square-warning" class="w-4 h-4 text-amber-400"></i>
-                    <span class="hidden xl:inline text-xs font-semibold">រាយការណ៍បញ្ហា</span>
+                    <i data-lucide="message-square" class="w-4 h-4 text-cyan-400"></i>
+                    <span class="hidden xl:inline text-xs font-semibold">ទំនាក់ទំនង / មតិយោបល់</span>
                 </button>
 
-                <!-- Setting Access Button -->
+                <!-- Secret Admin Portal Button (Hidden from public by default, unlocked via secret URL) -->
                 <button 
                     onclick="handleAdminClick()" 
                     id="admin-portal-btn" 
-                    class="flex items-center space-x-1.5 bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-cyan-400 border border-slate-700 px-2 sm:px-2.5 py-1.5 rounded-lg text-sm transition shadow-sm cursor-pointer"
-                    title="ការកំណត់ (Settings)"
+                    class="hidden items-center space-x-1.5 bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-cyan-400 border border-slate-700 px-2 sm:px-2.5 py-1.5 rounded-lg text-sm transition shadow-sm cursor-pointer"
+                    title="ការកំណត់ Admin"
                 >
                     <i data-lucide="settings" class="w-4 h-4 text-cyan-400"></i>
-                    <span class="hidden sm:inline text-xs font-medium">Setting</span>
+                    <span class="hidden sm:inline text-xs font-medium" id="admin-portal-btn-label">Setting</span>
                 </button>
 
                 <!-- Refresh Button -->
@@ -374,99 +385,81 @@
             </div>
         </div>
 
-        <!-- Quick Market & Weather Glance Bar -->
-        <div class="w-full bg-slate-900/60 border border-slate-800/80 rounded-2xl p-2.5 px-4 backdrop-blur-md shadow-lg flex items-center justify-between flex-wrap gap-2 text-xs">
-            <div class="flex items-center space-x-2.5 overflow-x-auto scrollbar-none py-0.5">
-                <!-- Weather Widget -->
-                <div class="flex items-center space-x-1.5 text-slate-200 font-medium shrink-0 bg-slate-800/70 px-2.5 py-1 rounded-xl border border-slate-700/50">
-                    <span class="text-amber-400 text-sm">🌤️</span>
-                    <span>រាជធានីភ្នំពេញ <strong class="text-white font-bold">32°C</strong> (ពពកតិចតួច)</span>
-                </div>
-                <!-- USD to KHR Exchange -->
-                <div class="flex items-center space-x-1.5 text-slate-200 font-medium shrink-0 bg-slate-800/70 px-2.5 py-1 rounded-xl border border-slate-700/50">
-                    <span class="text-emerald-400 font-bold">💵</span>
-                    <span>$1 = <strong class="text-emerald-400 font-bold">4,050 ៛</strong></span>
-                </div>
-                <!-- Gold Price -->
-                <div class="flex items-center space-x-1.5 text-slate-200 font-medium shrink-0 bg-slate-800/70 px-2.5 py-1 rounded-xl border border-slate-700/50">
-                    <span class="text-amber-300">🪙</span>
-                    <span>មាស: <strong class="text-amber-300 font-bold">$2,735</strong>/oz</span>
-                </div>
-                <!-- Oil Price -->
-                <div class="flex items-center space-x-1.5 text-slate-200 font-medium shrink-0 bg-slate-800/70 px-2.5 py-1 rounded-xl border border-slate-700/50">
-                    <span class="text-cyan-400">⛽</span>
-                    <span>ប្រេង Brent: <strong class="text-cyan-400 font-bold">$74.20</strong></span>
-                </div>
-            </div>
-            <div class="hidden lg:flex items-center space-x-1.5 text-slate-400 text-[11px] shrink-0 font-medium">
-                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span>ទីផ្សារ & អាកាសធាតុទាន់ហេតុការណ៍</span>
-            </div>
-        </div>
-
-        <!-- Live Video Broadcast Section (Multi-Channel 24/7) -->
-        <!-- 1. Live Broadcast News Ticker Bar (Static Non-scrolling Label + Hover-Pausing Live Channels) -->
-        <section class="bg-slate-900/90 border border-slate-800 rounded-2xl shadow-xl overflow-hidden backdrop-blur-md">
-            <div class="flex items-center px-3 sm:px-4 py-2.5">
-                <!-- Static Non-scrolling Left Badge (អត់រត់ទេ) -->
-                <div class="flex-shrink-0 flex items-center space-x-2.5 pr-3 sm:pr-4 border-r border-slate-800 bg-slate-900 z-10 shadow-lg">
-                    <span class="relative flex h-3 w-3 flex-shrink-0">
-                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                        <span class="relative inline-flex rounded-full h-3 w-3 bg-red-600"></span>
-                    </span>
-                    <span class="text-xs sm:text-sm font-bold text-white whitespace-nowrap flex items-center space-x-1.5">
-                        <i data-lucide="radio" class="w-4 h-4 text-red-500"></i>
-                        <span>ទស្សនាការផ្សាយផ្ទាល់ពីស្ថាប័នព័ត៌មានធំៗ៖</span>
-                    </span>
-                </div>
-
-                <!-- Scrolling Channel Track (Stops on hover, Channel pill enlarges, Click opens Live stream) -->
-                <div class="overflow-hidden flex-1 min-w-0 relative ml-2 sm:ml-3 live-ticker-wrapper" id="live-ticker-wrapper">
-                    <div class="flex items-center space-x-2.5 live-ticker-track" id="live-ticker-track">
-                        <!-- Channel pills injected by JS -->
-                        <span class="text-xs text-slate-400">កំពុងទាញយកប៉ុស្តិ៍ផ្សាយផ្ទាល់...</span>
+        <!-- Top Featured News Showcase Section (Hero Carousel + Top Stories Sidebar) -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <!-- Left (8 Cols): Hero Featured Breaking News -->
+            <div 
+                id="hero-carousel-section" 
+                class="lg:col-span-8 relative w-full rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 shadow-2xl h-80 sm:h-96 lg:h-[430px] group select-none"
+            >
+                <!-- Carousel Slides Flex Track that translates horizontally ("រត់ពី១ទៅ១") -->
+                <div 
+                    id="hero-carousel-track" 
+                    class="flex w-full h-full transition-transform duration-700 ease-out will-change-transform"
+                    style="transform: translateX(0%);"
+                >
+                    <!-- Initial loading indicator -->
+                    <div class="w-full h-full flex items-center justify-center text-slate-500 text-sm shrink-0">
+                        <div class="inline-block animate-spin rounded-full h-8 w-8 border-3 border-red-500 border-t-transparent mr-2"></div>
+                        <span>កំពុងរៀបចំបដាព័ត៌មានសំខាន់ៗបំផុត...</span>
                     </div>
                 </div>
-            </div>
-        </section>
 
-        <!-- 2. Hero Carousel (Enlarged Authentic Photos & Top Featured Breaking News) -->
-        <section 
-            id="hero-carousel-section" 
-            class="relative w-full rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 shadow-2xl h-80 sm:h-96 md:h-[440px] group select-none"
-        >
-            <!-- Carousel Slides Flex Track that translates horizontally ("រត់ពី១ទៅ១") -->
-            <div 
-                id="hero-carousel-track" 
-                class="flex w-full h-full transition-transform duration-700 ease-out will-change-transform"
-                style="transform: translateX(0%);"
-            >
-                <!-- Initial loading indicator -->
-                <div class="w-full h-full flex items-center justify-center text-slate-500 text-sm shrink-0">
-                    <div class="inline-block animate-spin rounded-full h-8 w-8 border-3 border-red-500 border-t-transparent mr-2"></div>
-                    <span>កំពុងរៀបចំបដាព័ត៌មានសំខាន់ៗបំផុត...</span>
+                <!-- Left / Right Navigation Buttons -->
+                <button 
+                    onclick="prevHeroSlide(true)" 
+                    class="absolute left-3.5 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-950/75 hover:bg-red-600 text-white backdrop-blur-md border border-slate-700/80 hover:border-red-500 flex items-center justify-center transition shadow-xl opacity-80 hover:opacity-100 cursor-pointer active:scale-95"
+                    title="ព័ត៌មានមុន"
+                >
+                    <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                </button>
+                <button 
+                    onclick="nextHeroSlide(true)" 
+                    class="absolute right-3.5 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-950/75 hover:bg-red-600 text-white backdrop-blur-md border border-slate-700/80 hover:border-red-500 flex items-center justify-center transition shadow-xl opacity-80 hover:opacity-100 cursor-pointer active:scale-95"
+                    title="ព័ត៌មានបន្ទាប់"
+                >
+                    <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                </button>
+
+                <!-- Bottom-right Indicators / Dots Bar with Progress -->
+                <div class="absolute bottom-3.5 right-4 z-20 flex items-center space-x-2 bg-slate-950/85 backdrop-blur-md px-3 py-1 rounded-full border border-slate-800 shadow-lg" id="hero-carousel-dots">
+                    <!-- Dots injected by JS -->
                 </div>
             </div>
 
-            <!-- Left / Right Navigation Buttons -->
-            <button 
-                onclick="prevHeroSlide(true)" 
-                class="absolute left-3.5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-slate-950/75 hover:bg-red-600 text-white backdrop-blur-md border border-slate-700/80 hover:border-red-500 flex items-center justify-center transition shadow-xl opacity-80 hover:opacity-100 cursor-pointer active:scale-95"
-                title="ព័ត៌មានមុន"
-            >
-                <i data-lucide="chevron-left" class="w-5 h-5 sm:w-6 sm:h-6"></i>
-            </button>
-            <button 
-                onclick="nextHeroSlide(true)" 
-                class="absolute right-3.5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-slate-950/75 hover:bg-red-600 text-white backdrop-blur-md border border-slate-700/80 hover:border-red-500 flex items-center justify-center transition shadow-xl opacity-80 hover:opacity-100 cursor-pointer active:scale-95"
-                title="ព័ត៌មានបន្ទាប់"
-            >
-                <i data-lucide="chevron-right" class="w-5 h-5 sm:w-6 sm:h-6"></i>
-            </button>
+            <!-- Right (4 Cols): Top Important Stories Sidebar & Live TV -->
+            <div class="lg:col-span-4 flex flex-col justify-between space-y-4">
+                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl backdrop-blur-md flex-1 flex flex-col justify-between">
+                    <div class="flex items-center justify-between pb-2.5 border-b border-slate-800">
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span>
+                            <h3 class="text-xs sm:text-sm font-bold text-white uppercase tracking-wider flex items-center space-x-1.5">
+                                <i data-lucide="flame" class="w-4 h-4 text-red-500"></i>
+                                <span>ព័ត៌មានសំខាន់ៗបន្ទាប់</span>
+                            </h3>
+                        </div>
+                        <span class="text-[10px] text-red-400 bg-red-950/80 border border-red-800/60 px-2 py-0.5 rounded-full font-bold">TOP</span>
+                    </div>
 
-            <!-- Bottom-right Indicators / Dots Bar with Progress -->
-            <div class="absolute bottom-3.5 right-4 z-20 flex items-center space-x-2 bg-slate-950/85 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-slate-800 shadow-lg" id="hero-carousel-dots">
-                <!-- Dots injected by JS -->
+                    <!-- Top 4 Sidebar News Cards injected by JS -->
+                    <div id="top-sidebar-stories" class="divide-y divide-slate-800/80 my-1 space-y-1 flex-1 flex flex-col justify-around">
+                        <div class="py-6 text-center text-xs text-slate-500">កំពុងផ្ទុកព័ត៌មានសំខាន់ៗ...</div>
+                    </div>
+
+                    <!-- Live TV Quick Channel Bar inside sidebar -->
+                    <div class="pt-2.5 border-t border-slate-800">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-[11px] font-bold text-slate-300 flex items-center space-x-1">
+                                <i data-lucide="radio" class="w-3.5 h-3.5 text-red-500"></i>
+                                <span>ប៉ុស្តិ៍ផ្សាយផ្ទាល់ (Live 24/7):</span>
+                            </span>
+                            <button onclick="showVideoTab()" class="text-[10px] text-red-400 hover:text-red-300 transition cursor-pointer font-medium">មើលធំ ›</button>
+                        </div>
+                        <div class="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-1" id="live-sidebar-channels">
+                            <!-- Injected by JS: Al Jazeera, DW, Sky, France 24 -->
+                        </div>
+                    </div>
+                </div>
             </div>
         </section>
 
@@ -562,18 +555,13 @@
     <footer class="bg-slate-900 border-t border-slate-800 text-slate-400 text-xs py-6 mt-12">
         <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div class="flex items-center space-x-2">
-                <i data-lucide="shield" class="w-4 h-4 text-red-500"></i>
+                <i data-lucide="shield" onclick="handleSecretShieldClick()" class="w-4 h-4 text-red-500 cursor-pointer select-none transition hover:opacity-80" title="Sothea Hot News"></i>
                 <span>Sothea Hot News © 2026 | ព័ត៌មានទាន់ហេតុការណ៍ និងសង្គ្រាមពិភពលោកជាភាសាខ្មែរ</span>
             </div>
             <div class="flex items-center space-x-4">
-                <button onclick="openBugReportModal()" class="hover:text-amber-400 transition cursor-pointer flex items-center space-x-1">
-                    <i data-lucide="message-square-warning" class="w-3.5 h-3.5 text-amber-400"></i>
-                    <span>រាយការណ៍បញ្ហា (Report Bug)</span>
-                </button>
-                <span>•</span>
-                <button onclick="handleAdminClick()" class="hover:text-cyan-400 transition cursor-pointer flex items-center space-x-1">
-                    <i data-lucide="shield-check" class="w-3.5 h-3.5 text-cyan-400"></i>
-                    <span>Admin Panel</span>
+                <button onclick="openBugReportModal()" class="hover:text-cyan-400 transition cursor-pointer flex items-center space-x-1.5 text-slate-400" title="ទំនាក់ទំនង ឬផ្ញើមតិយោបល់">
+                    <i data-lucide="message-square" class="w-3.5 h-3.5 text-cyan-400"></i>
+                    <span>ទំនាក់ទំនង / មតិយោបល់</span>
                 </button>
             </div>
         </div>
@@ -581,144 +569,6 @@
 
     <!-- In-App Floating Toast Container -->
     <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col space-y-3 pointer-events-none max-w-sm sm:max-w-md w-full"></div>
-
-    <!-- Emergency Alert Drawer / Modal -->
-    <div id="alert-drawer-modal" class="fixed inset-0 z-50 hidden flex items-center justify-end bg-black/60 backdrop-blur-sm">
-        <div class="relative w-full max-w-lg h-full bg-slate-900 border-l border-slate-700 shadow-2xl flex flex-col overflow-hidden">
-            <!-- Drawer Header -->
-            <div class="p-4 sm:p-5 border-b border-slate-800 bg-slate-950/80 flex items-center justify-between">
-                <div class="flex items-center space-x-2.5">
-                    <div class="w-8 h-8 rounded-lg bg-red-600/20 border border-red-500/40 flex items-center justify-center text-red-400">
-                        <i data-lucide="bell" class="w-4 h-4"></i>
-                    </div>
-                    <div>
-                        <h2 class="text-base font-bold text-white flex items-center space-x-1.5">
-                            <span>មជ្ឈមណ្ឌលជូនដំណឹងបន្ទាន់</span>
-                        </h2>
-                        <p class="text-xs text-slate-400">តាមដានដំណឹងសង្គ្រាម និងអាសន្ននុយក្លេអ៊ែរ</p>
-                    </div>
-                </div>
-                <button onclick="toggleAlertDrawer()" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-
-            <!-- Controls: Notification Permission, Sound & Test -->
-            <div class="p-3.5 bg-slate-950/50 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div class="flex items-center space-x-2">
-                    <button 
-                        id="browser-perm-btn" 
-                        onclick="requestNotificationPermission()" 
-                        class="flex items-center space-x-1.5 bg-red-600/80 hover:bg-red-600 text-white px-3 py-1.5 rounded-md font-medium transition shadow-sm"
-                    >
-                        <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
-                        <span id="browser-perm-text">បើក Browser Alerts</span>
-                    </button>
-                    <button 
-                        onclick="triggerTestAlert()" 
-                        class="flex items-center space-x-1 bg-amber-600/80 hover:bg-amber-600 text-white px-2.5 py-1.5 rounded-md transition font-medium cursor-pointer"
-                        title="ចុចដើម្បីសាកល្បងមើលផ្ទាំងជូនដំណឹង និងសំឡេងរោទ៍"
-                    >
-                        <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i>
-                        <span>តេស្តជូនដំណឹង</span>
-                    </button>
-                </div>
-
-                <button 
-                    id="sound-toggle-btn" 
-                    onclick="toggleSound()" 
-                    class="flex items-center space-x-1 bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1.5 rounded-md transition"
-                    title="បិទ/បើកសំឡេងរោទ៍"
-                >
-                    <i data-lucide="volume-2" class="w-3.5 h-3.5 text-emerald-400" id="sound-icon"></i>
-                    <span id="sound-text">សំឡេង: បើក</span>
-                </button>
-            </div>
-
-            <!-- Alerts List Scrollable Area -->
-            <div id="alerts-list-container" class="flex-1 overflow-y-auto p-4 space-y-3.5">
-                <div class="text-center py-12 text-slate-500 text-xs">
-                    <i data-lucide="loader" class="w-6 h-6 animate-spin mx-auto mb-2 text-slate-400"></i>
-                    <span>កំពុងទាញយកប្រវត្តិដំណឹងអាសន្ន...</span>
-                </div>
-            </div>
-
-            <!-- Drawer Footer -->
-            <div class="p-3 bg-slate-950 border-t border-slate-800 text-center text-[11px] text-slate-500">
-                <span>ប្រព័ន្ធដំណើរការស្របគ្នាទាំង Windows Desktop Toast & Web Alerts</span>
-            </div>
-        </div>
-    </div>
-
-    <!-- Mobile / Home Wi-Fi Access Modal -->
-    <div id="wifi-modal" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md hidden">
-        <div class="bg-slate-900 border border-slate-700/80 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden flex flex-col space-y-3.5 p-5 sm:p-6 my-auto max-h-[92vh] overflow-y-auto">
-            <!-- Modal Header -->
-            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-                <div class="flex items-center space-x-2.5">
-                    <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center">
-                        <i data-lucide="smartphone" class="w-4 h-4 text-emerald-400"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-base font-bold text-white leading-tight">បើកមើលលើទូរស័ព្ទដៃ (Mobile Access)</h3>
-                        <p class="text-xs text-slate-400">ស្កេន QR Code ឬបើក Link ផ្ទាល់</p>
-                    </div>
-                </div>
-                <button onclick="closeWifiModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition cursor-pointer">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-
-            <!-- Online HTTPS Link Badge -->
-            <div id="tunnel-badge" class="bg-emerald-950/60 border border-emerald-500/40 rounded-xl p-2.5 flex items-center space-x-2 text-xs text-emerald-300">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span class="font-medium">ដំណើរការ 100% លើគ្រប់ទូរស័ព្ទ (Wifi និង 4G/5G)</span>
-            </div>
-
-            <!-- QR Code Section -->
-            <div class="flex flex-col items-center justify-center py-1 space-y-2.5">
-                <div class="bg-white p-3 rounded-2xl shadow-xl border-4 border-emerald-500/30">
-                    <img id="wifi-qr-image" src="" alt="QR Code" class="w-44 h-44 sm:w-48 sm:h-48 object-contain" />
-                </div>
-                <span class="text-xs text-slate-300 font-medium flex items-center space-x-1.5">
-                    <i data-lucide="camera" class="w-3.5 h-3.5 text-amber-400"></i>
-                    <span>បើកកាមេរ៉ាទូរស័ព្ទ (Camera) រួចស្កេន QR Code នេះ</span>
-                </span>
-            </div>
-
-            <!-- Direct URL Box with Copy Button -->
-            <div class="space-y-1.5">
-                <label class="text-xs text-slate-400 font-medium block">ឬចម្លង Link នេះបើកក្នុង Safari/Chrome៖</label>
-                <div class="flex items-center space-x-2 bg-slate-950 border border-slate-800 rounded-xl p-2.5">
-                    <span id="wifi-url-text" class="text-xs font-mono text-emerald-300 font-semibold flex-1 truncate select-all">កំពុងស្វែងរក...</span>
-                    <button onclick="copyWifiUrl()" id="copy-wifi-btn" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold rounded-lg text-xs transition flex items-center space-x-1 flex-shrink-0 cursor-pointer shadow-sm">
-                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                        <span id="copy-btn-text">ចម្លង Link</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Direct Local Wi-Fi & Domain Info -->
-            <div class="bg-slate-950/70 rounded-xl p-3 border border-slate-800 text-xs space-y-2 text-slate-300">
-                <div class="flex items-center justify-between text-[11px] text-slate-400 border-b border-slate-800 pb-1.5">
-                    <span>📱 លើទូរស័ព្ទ & Tablet (តាម Wi-Fi)៖</span>
-                    <code id="local-wifi-text" class="text-amber-400 font-mono font-bold select-all">http://192.168.1.117:5000</code>
-                </div>
-                <div class="flex items-center justify-between text-[11px] text-slate-400">
-                    <span>💻 លើកុំព្យូទ័រផ្ទាល់ (PC Only)៖</span>
-                    <code id="local-domain-text" class="text-emerald-400 font-mono font-bold select-all">http://sotheahotnews.com:5000</code>
-                </div>
-                <p class="text-[11px] text-amber-300/90 leading-relaxed pt-1 border-t border-slate-800/60">
-                    💡 <strong>ចំណាំសំខាន់៖</strong> ឈ្មោះ <code>sotheahotnews.com</code> ដំណើរការតែលើកុំព្យូទ័រ PC ប៉ុណ្ណោះ។ ចំពោះ<strong>ទូរស័ព្ទដៃ និង Tablet</strong> សូមបើកតាមអាសយដ្ឋាន IP <strong>http://192.168.1.117:5000</strong> ឬស្កេន <strong>QR Code (HTTPS)</strong> ខាងលើ។
-                </p>
-            </div>
-
-            <!-- Close Button -->
-            <button onclick="closeWifiModal()" class="w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer">
-                បិទផ្ទាំងនេះ (Close)
-            </button>
-        </div>
-    </div>
 
     <!-- Article Detail Modal Dialog -->
     <div id="detail-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
@@ -1044,6 +894,94 @@
             }
         }
 
+        // ==========================================
+        // Live Market & Weather Glance API
+        // ==========================================
+        async function fetchMarketGlance(forceRefresh = false) {
+            try {
+                const res = await fetch(`/api/market-glance${forceRefresh ? '?refresh=true' : ''}`);
+                if (!res.ok) return;
+                const data = await res.json();
+                if (data && data.status === 'success') {
+                    // 1. Weather
+                    if (data.weather) {
+                        const iconEl = document.getElementById('strip-weather-icon');
+                        const tempEl = document.getElementById('strip-weather-temp');
+                        if (iconEl && data.weather.icon) iconEl.textContent = data.weather.icon;
+                        if (tempEl) tempEl.textContent = data.weather.temp_display || `${data.weather.temp}°C`;
+                    }
+                    // 2. Exchange Rate
+                    if (data.exchange) {
+                        const fxEl = document.getElementById('strip-exchange-rate');
+                        if (fxEl) fxEl.textContent = data.exchange.display || `${data.exchange.rate} ៛`;
+                    }
+                    // 3. Gold
+                    if (data.gold) {
+                        const goldEl = document.getElementById('strip-gold-price');
+                        if (goldEl) goldEl.textContent = data.gold.display || `$${data.gold.price}`;
+                    }
+                    // 4. Oil
+                    if (data.oil) {
+                        const oilEl = document.getElementById('strip-oil-price');
+                        if (oilEl) oilEl.textContent = data.oil.display || `$${data.oil.price}`;
+                    }
+                    // 5. Cambodia Retail Fuel Tracker
+                    if (data.cambodia_fuel) {
+                        const cf = data.cambodia_fuel;
+                        const stripGasEl = document.getElementById('strip-cambodia-gas-price');
+                        if (stripGasEl && cf.regulated_ceiling && cf.regulated_ceiling.regular_92) {
+                            stripGasEl.textContent = `${Number(cf.regulated_ceiling.regular_92).toLocaleString('km-KH')}៛`;
+                        }
+                        const effEl = document.getElementById('fuel-effective-period');
+                        if (effEl && cf.effective_period) {
+                            effEl.textContent = cf.effective_period;
+                        }
+                        const mocRegEl = document.getElementById('fuel-moc-reg-price');
+                        if (mocRegEl && cf.regulated_ceiling && cf.regulated_ceiling.regular_display) {
+                            mocRegEl.innerHTML = `${cf.regulated_ceiling.regular_display}`;
+                        }
+                        const mocDieselEl = document.getElementById('fuel-moc-diesel-price');
+                        if (mocDieselEl && cf.regulated_ceiling && cf.regulated_ceiling.diesel_display) {
+                            mocDieselEl.innerHTML = `${cf.regulated_ceiling.diesel_display}`;
+                        }
+                        if (Array.isArray(cf.brands)) {
+                            cf.brands.forEach(b => {
+                                if (b.id === 'caltex') {
+                                    const r92 = document.getElementById('fuel-caltex-92');
+                                    const s95 = document.getElementById('fuel-caltex-95');
+                                    const ds = document.getElementById('fuel-caltex-diesel');
+                                    if (r92 && b.regular_92) r92.textContent = b.regular_92;
+                                    if (s95 && b.super_95) s95.textContent = b.super_95;
+                                    if (ds && b.diesel) ds.textContent = b.diesel;
+                                } else if (b.id === 'total') {
+                                    const r92 = document.getElementById('fuel-total-92');
+                                    const s95 = document.getElementById('fuel-total-95');
+                                    const ds = document.getElementById('fuel-total-diesel');
+                                    if (r92 && b.regular_92) r92.textContent = b.regular_92;
+                                    if (s95 && b.super_95) s95.textContent = b.super_95;
+                                    if (ds && b.diesel) ds.textContent = b.diesel;
+                                } else if (b.id === 'tela') {
+                                    const r92 = document.getElementById('fuel-tela-92');
+                                    const s95 = document.getElementById('fuel-tela-95');
+                                    const ds = document.getElementById('fuel-tela-diesel');
+                                    if (r92 && b.regular_92) r92.textContent = b.regular_92;
+                                    if (s95 && b.super_95) s95.textContent = b.super_95;
+                                    if (ds && b.diesel) ds.textContent = b.diesel;
+                                }
+                            });
+                        }
+                    }
+                    // 6. Tooltip with exact update time
+                    const stripEl = document.getElementById('market-glance-strip');
+                    if (stripEl && data.updated_at_kh) {
+                        stripEl.title = `ទិន្នន័យទីផ្សារផ្ទាល់ (Live Market API)\nធ្វើបច្ចុប្បន្នភាព៖ ${data.updated_at_kh}\nប្រភព៖ Open-Meteo, Global FX, Commodities & ក្រសួងពាណិជ្ជកម្ម`;
+                    }
+                }
+            } catch (e) {
+                console.warn("Market glance load error:", e);
+            }
+        }
+
         
         // ==========================================
         // HERO CAROUSEL SYSTEM (Top Featured Stories)
@@ -1200,6 +1138,43 @@
                 }
             });
 
+            // Populate Top Sidebar Stories (Right column beside Hero)
+            const sidebarContainer = document.getElementById('top-sidebar-stories');
+            if (sidebarContainer) {
+                sidebarContainer.innerHTML = '';
+                const sidebarArticles = candidates.slice(1, 5);
+                if (sidebarArticles.length === 0) {
+                    sidebarContainer.innerHTML = '<p class="text-xs text-slate-500 py-6 text-center">ពុំទាន់មានព័ត៌មានបន្ថែម</p>';
+                } else {
+                    sidebarArticles.forEach((art, sIdx) => {
+                        const realIndex = allArticles.indexOf(art);
+                        const card = document.createElement('div');
+                        card.className = "flex items-center space-x-2.5 py-1.5 group/item cursor-pointer";
+                        card.onclick = () => openArticleDetail(realIndex >= 0 ? realIndex : 0);
+                        card.innerHTML = `
+                            <div class="relative w-14 h-12 rounded-lg overflow-hidden shrink-0 bg-slate-800 border border-slate-700/60 shadow">
+                                <img src="${art.image}" alt="" class="w-full h-full object-cover group-hover/item:scale-110 transition duration-300" onerror="handleCardImageError(this, '${encodeURIComponent(art.image)}')">
+                                <span class="absolute top-0.5 left-0.5 bg-red-600 text-[9px] font-black text-white px-1 rounded-sm leading-tight">${sIdx + 1}</span>
+                            </div>
+                            <div class="flex-1 min-w-0 pr-1">
+                                <h4 class="text-xs font-semibold text-slate-200 group-hover/item:text-red-400 transition line-clamp-2 leading-tight">
+                                    ${art.title_kh || art.title_en}
+                                </h4>
+                                <div class="flex items-center space-x-1.5 mt-1 text-[10px] text-slate-400">
+                                    <span class="truncate max-w-[80px]">${art.source}</span>
+                                    <span>•</span>
+                                    <span class="article-time-ago shrink-0" data-timestamp="${art.timestamp || ''}" data-pubdate="${art.pubDate || ''}">${formatTimeAgo(art.timestamp ? new Date(art.timestamp * 1000) : art.pubDate)}</span>
+                                </div>
+                            </div>
+                            <button onclick="event.stopPropagation(); toggleArticleAudio(${realIndex >= 0 ? realIndex : 0}, this)" class="news-speech-btn p-1.5 rounded-lg bg-slate-800 hover:bg-cyan-600 text-slate-300 hover:text-white transition shrink-0" title="ស្តាប់សំឡេង">
+                                <i data-lucide="volume-2" class="w-3.5 h-3.5 speech-icon"></i>
+                            </button>
+                        `;
+                        sidebarContainer.appendChild(card);
+                    });
+                }
+            }
+
             currentHeroIndex = 0;
             lucide.createIcons();
             setHeroSlide(0);
@@ -1328,9 +1303,10 @@
         function renderLiveStreamTicker() {
             const track = document.getElementById('live-ticker-track');
             const modalPills = document.getElementById('live-modal-channel-pills');
-            if (!track) return;
-            track.innerHTML = '';
+            const sidebarChannels = document.getElementById('live-sidebar-channels');
+            if (track) track.innerHTML = '';
             if (modalPills) modalPills.innerHTML = '';
+            if (sidebarChannels) sidebarChannels.innerHTML = '';
 
             if (!liveStreams || liveStreams.length === 0) return;
 
@@ -1351,24 +1327,40 @@
                 });
             }
 
-            // Duplicate streams 3x for seamless infinite marquee scrolling
-            const repeated = [...liveStreams, ...liveStreams, ...liveStreams];
-            repeated.forEach((stream) => {
-                const flagHtml = stream.flag_url 
-                    ? `<img src="${stream.flag_url}" alt="" class="w-4 h-2.5 object-cover rounded-xs shadow-xs inline-block">` 
-                    : '';
-                const btn = document.createElement('button');
-                btn.className = "live-channel-pill flex-shrink-0 flex items-center space-x-2 px-3.5 py-1.5 rounded-xl border border-slate-800/90 bg-slate-900/90 hover:bg-slate-800 text-slate-200 text-xs font-semibold whitespace-nowrap cursor-pointer shadow-sm";
-                btn.title = `ចុចដើម្បីទស្សនា ${stream.source} ផ្សាយផ្ទាល់`;
-                btn.innerHTML = `
-                    ${flagHtml}
-                    <span>${stream.source}</span>
-                    <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse inline-block"></span>
-                    <span class="text-[10px] text-red-400 font-black tracking-wider">LIVE</span>
-                `;
-                btn.onclick = () => openLiveTv(stream.id);
-                track.appendChild(btn);
-            });
+            // Render quick channel pills in Top Sidebar
+            if (sidebarChannels) {
+                liveStreams.forEach((stream) => {
+                    const flagHtml = stream.flag_url 
+                        ? `<img src="${stream.flag_url}" alt="" class="w-3.5 h-2.5 object-cover rounded-xs inline-block mr-1">` 
+                        : '';
+                    const btn = document.createElement('button');
+                    btn.className = "flex-shrink-0 flex items-center space-x-1 px-2.5 py-1 text-[11px] rounded-lg border border-slate-800 bg-slate-950 hover:bg-slate-800 text-slate-300 hover:text-white font-medium transition cursor-pointer";
+                    btn.innerHTML = `${flagHtml}<span>${stream.source}</span><span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>`;
+                    btn.onclick = () => openLiveTv(stream.id);
+                    sidebarChannels.appendChild(btn);
+                });
+            }
+
+            // Optional scrolling ticker track if present
+            if (track) {
+                const repeated = [...liveStreams, ...liveStreams, ...liveStreams];
+                repeated.forEach((stream) => {
+                    const flagHtml = stream.flag_url 
+                        ? `<img src="${stream.flag_url}" alt="" class="w-4 h-2.5 object-cover rounded-xs shadow-xs inline-block">` 
+                        : '';
+                    const btn = document.createElement('button');
+                    btn.className = "live-channel-pill flex-shrink-0 flex items-center space-x-2 px-3.5 py-1.5 rounded-xl border border-slate-800/90 bg-slate-900/90 hover:bg-slate-800 text-slate-200 text-xs font-semibold whitespace-nowrap cursor-pointer shadow-sm";
+                    btn.title = `ចុចដើម្បីទស្សនា ${stream.source} ផ្សាយផ្ទាល់`;
+                    btn.innerHTML = `
+                        ${flagHtml}
+                        <span>${stream.source}</span>
+                        <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse inline-block"></span>
+                        <span class="text-[10px] text-red-400 font-black tracking-wider">LIVE</span>
+                    `;
+                    btn.onclick = () => openLiveTv(stream.id);
+                    track.appendChild(btn);
+                });
+            }
         }
 
         let activeLiveStreamId = null;
@@ -1422,6 +1414,24 @@
 
         function showVideoTab() {
             openLiveTv(liveStreams && liveStreams[0] ? liveStreams[0].id : 'aljazeera');
+        }
+
+        // Cambodia Retail Fuel Tracker Modal Logic
+        function openFuelPriceModal() {
+            const modal = document.getElementById('fuel-price-modal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                document.body.style.overflow = 'hidden';
+                if (window.lucide) lucide.createIcons();
+            }
+        }
+
+        function closeFuelPriceModal() {
+            const modal = document.getElementById('fuel-price-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                document.body.style.overflow = 'auto';
+            }
         }
 
 
@@ -2244,6 +2254,8 @@ function filterAndRenderArticles() {
         loadSiteSettings();
         fetchVideos();
         fetchNews();
+        fetchMarketGlance();
+        checkSecretAdminAccess();
         if (currentCategory !== 'all') {
             fetch('/api/news?category=all')
                 .then(r => r.json())
@@ -2261,12 +2273,18 @@ function filterAndRenderArticles() {
             fetchNews(false);
         }, 60000);
 
+        // Auto Refresh live market rates every 15 minutes
+        setInterval(() => {
+            fetchMarketGlance(false);
+        }, 900000);
+
         // Resume and refresh immediately when user unlocks phone/tablet or switches back to tab
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'visible') {
                 heroIsHovered = false;
                 startHeroAutoSlide();
                 fetchNews(false);
+                fetchMarketGlance(false);
                 pollRealtimeAlerts();
                 updateAllTimeAgos();
             }
@@ -2786,74 +2804,38 @@ function filterAndRenderArticles() {
             }
         }
 
-        // Close Modal on ESC key or clicking outside
+        // Close Modal on ESC key or clicking outside, or Secret Admin shortcut
         window.addEventListener('keydown', (e) => {
+            // Secret admin keyboard shortcut: Ctrl + Shift + A or Ctrl + Alt + A
+            if ((e.ctrlKey || e.metaKey) && (e.shiftKey || e.altKey) && (e.key === 'a' || e.key === 'A')) {
+                e.preventDefault();
+                const adminBtn = document.getElementById('admin-portal-btn');
+                if (adminBtn) {
+                    adminBtn.classList.remove('hidden');
+                    adminBtn.classList.add('flex');
+                }
+                handleAdminClick();
+                return;
+            }
             if (e.key === 'Escape') {
                 closeArticleDetail();
-                closeWifiModal();
-                const drawer = document.getElementById('alert-drawer-modal');
-                if (drawer && !drawer.classList.contains('hidden')) toggleAlertDrawer();
+                closeAdminLoginModal();
+                closeAdminDashboard();
+                closeForgotPasswordModal();
+                closeBugReportModal();
+                closeLiveTvModal();
+                closeFuelPriceModal();
             }
         });
         document.getElementById('detail-modal').addEventListener('click', (e) => {
             if (e.target.id === 'detail-modal') closeArticleDetail();
         });
-
-        // ==========================================
-        // Mobile / Home Wi-Fi Access Modal Logic
-        // ==========================================
-        let currentWifiUrl = 'http://sotheahotnews.com:5000';
-        let activeBestUrl = '';
-
-        async function openWifiModal() {
-            try {
-                const res = await fetch('/api/network-info');
-                const data = await res.json();
-                if (data.status === 'success') {
-                    currentWifiUrl = data.wifi_url || 'http://sotheahotnews.com:5000';
-                    activeBestUrl = data.best_url || currentWifiUrl;
-                    const localEl = document.getElementById('local-wifi-text');
-                    if (localEl) localEl.textContent = data.raw_ip_url || currentWifiUrl;
-                    const domainEl = document.getElementById('local-domain-text');
-                    if (domainEl) domainEl.textContent = data.domain_url || 'http://sotheahotnews.com:5000';
-                }
-            } catch (e) {
-                console.error("Network info error:", e);
-            }
-
-            const targetUrl = activeBestUrl || currentWifiUrl;
-            document.getElementById('wifi-url-text').textContent = targetUrl;
-            const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(targetUrl)}`;
-            document.getElementById('wifi-qr-image').src = qrUrl;
-
-            const modal = document.getElementById('wifi-modal');
-            modal.classList.remove('hidden');
-            document.body.style.overflow = 'hidden';
-            lucide.createIcons();
-        }
-
-        function closeWifiModal() {
-            const modal = document.getElementById('wifi-modal');
-            modal.classList.add('hidden');
-            document.body.style.overflow = '';
-        }
-
-        function copyWifiUrl() {
-            const targetUrl = activeBestUrl || currentWifiUrl;
-            navigator.clipboard.writeText(targetUrl).then(() => {
-                const btnText = document.getElementById('copy-btn-text');
-                btnText.textContent = 'បានចម្លង!';
-                setTimeout(() => {
-                    btnText.textContent = 'ចម្លង (Copy)';
-                }, 2000);
-            }).catch(() => {
-                alert('សូមចម្លងអាសយដ្ឋាន៖ ' + targetUrl);
+        const fuelModalEl = document.getElementById('fuel-price-modal');
+        if (fuelModalEl) {
+            fuelModalEl.addEventListener('click', (e) => {
+                if (e.target.id === 'fuel-price-modal') closeFuelPriceModal();
             });
         }
-
-        document.getElementById('wifi-modal').addEventListener('click', (e) => {
-            if (e.target.id === 'wifi-modal') closeWifiModal();
-        });
 
         // ==========================================
         // Real-Time Notification & Alert Center Logic
@@ -3008,8 +2990,6 @@ function filterAndRenderArticles() {
                 );
                 if (foundIndex >= 0) {
                     openArticleDetail(foundIndex);
-                } else {
-                    toggleAlertDrawer();
                 }
             };
             toast.innerHTML = `
@@ -3041,30 +3021,7 @@ function filterAndRenderArticles() {
             }, 10000);
         }
 
-        function toggleAlertDrawer() {
-            const drawer = document.getElementById('alert-drawer-modal');
-            if (!drawer) return;
-            const isHidden = drawer.classList.contains('hidden');
-            if (isHidden) {
-                drawer.classList.remove('hidden');
-                document.body.style.overflow = 'hidden';
-                // Reset unread badge
-                unreadAlertCount = 0;
-                const badge = document.getElementById('notif-badge');
-                if (badge) badge.classList.add('hidden');
-                fetchAlertsHistory();
-            } else {
-                drawer.classList.add('hidden');
-                document.body.style.overflow = '';
-            }
-            updateNotificationPermissionUI();
-            updateSoundUI();
-        }
-
-        // Close drawer on clicking outer backdrop
-        document.getElementById('alert-drawer-modal').addEventListener('click', (e) => {
-            if (e.target.id === 'alert-drawer-modal') toggleAlertDrawer();
-        });
+        function toggleAlertDrawer() {}
 
         async function fetchAlertsHistory() {
             const container = document.getElementById('alerts-list-container');
@@ -3173,10 +3130,6 @@ function filterAndRenderArticles() {
                                         });
                                         notif.onclick = function() {
                                             window.focus();
-                                            const drawer = document.getElementById('alert-drawer');
-                                            if (drawer && drawer.classList.contains('hidden')) {
-                                                toggleAlertDrawer();
-                                            }
                                         };
                                     } catch (err) {}
                                 }
@@ -3940,6 +3893,70 @@ function filterAndRenderArticles() {
         // ==========================================
         let currentAdminUser = null;
 
+        // Triple-click on footer shield icon to unlock secret admin
+        let secretShieldClickCount = 0;
+        let secretShieldClickTimer = null;
+        function handleSecretShieldClick() {
+            secretShieldClickCount++;
+            clearTimeout(secretShieldClickTimer);
+            if (secretShieldClickCount >= 3) {
+                secretShieldClickCount = 0;
+                const adminBtn = document.getElementById('admin-portal-btn');
+                if (adminBtn) {
+                    adminBtn.classList.remove('hidden');
+                    adminBtn.classList.add('flex');
+                }
+                handleAdminClick();
+            } else {
+                secretShieldClickTimer = setTimeout(() => {
+                    secretShieldClickCount = 0;
+                }, 1200);
+            }
+        }
+
+        // Check if user is accessing via secret URL or is already authenticated
+        function checkSecretAdminAccess() {
+            const pathname = window.location.pathname.toLowerCase();
+            const urlParams = new URLSearchParams(window.location.search);
+            const isSecretUrl = pathname.includes('/admin') || 
+                                pathname.includes('/sothea-admin') || 
+                                pathname.includes('/portal') || 
+                                pathname.includes('/secret-admin') ||
+                                urlParams.has('admin') || 
+                                urlParams.has('sothea') || 
+                                urlParams.has('secret') || 
+                                urlParams.has('manage');
+
+            const isLoggedIn = sessionStorage.getItem('is_admin_logged_in') === 'true';
+            const adminBtn = document.getElementById('admin-portal-btn');
+
+            if (isLoggedIn) {
+                if (adminBtn) {
+                    adminBtn.classList.remove('hidden');
+                    adminBtn.classList.add('flex');
+                }
+                const cachedUser = sessionStorage.getItem('admin_username');
+                const cachedName = sessionStorage.getItem('admin_display_name');
+                const cachedRole = sessionStorage.getItem('admin_role');
+                if (cachedUser) {
+                    updateAdminUserBadge({ username: cachedUser, display_name: cachedName || cachedUser, role: cachedRole || 'admin' });
+                }
+            } else if (isSecretUrl) {
+                if (adminBtn) {
+                    adminBtn.classList.remove('hidden');
+                    adminBtn.classList.add('flex');
+                }
+                setTimeout(() => {
+                    handleAdminClick();
+                }, 250);
+            } else {
+                if (adminBtn) {
+                    adminBtn.classList.add('hidden');
+                    adminBtn.classList.remove('flex');
+                }
+            }
+        }
+
         function updateAdminUserBadge(adminObj) {
             currentAdminUser = adminObj || currentAdminUser;
             const badge = document.getElementById('admin-current-user-badge');
@@ -3952,9 +3969,26 @@ function filterAndRenderArticles() {
             if (pwTarget && currentAdminUser && currentAdminUser.username) {
                 pwTarget.value = currentAdminUser.username;
             }
+            // Ensure Setting/Admin button is visible and labelled with admin's name
+            const adminBtn = document.getElementById('admin-portal-btn');
+            const adminLabel = document.getElementById('admin-portal-btn-label');
+            if (adminBtn) {
+                adminBtn.classList.remove('hidden');
+                adminBtn.classList.add('flex');
+                if (adminLabel && currentAdminUser) {
+                    adminLabel.textContent = currentAdminUser.display_name || currentAdminUser.username || 'Setting';
+                }
+            }
         }
 
         async function handleAdminClick() {
+            // Ensure button is visible when clicked
+            const adminBtn = document.getElementById('admin-portal-btn');
+            if (adminBtn) {
+                adminBtn.classList.remove('hidden');
+                adminBtn.classList.add('flex');
+            }
+
             // 1. If already marked as logged in this browser session, open Dashboard immediately
             if (sessionStorage.getItem('is_admin_logged_in') === 'true') {
                 const cachedName = sessionStorage.getItem('admin_display_name');
@@ -4006,7 +4040,6 @@ function filterAndRenderArticles() {
         }
 
         function closeAdminLoginModal() {
-        function closeAdminLoginModal() {
             document.getElementById('admin-login-modal').classList.add('hidden');
         }
 
@@ -4038,13 +4071,27 @@ function filterAndRenderArticles() {
             if (window.lucide) lucide.createIcons();
         }
 
+        function toggleResetNewPwVisibility() {
+            const input = document.getElementById('reset-new-password-input');
+            const icon = document.getElementById('reset-new-pw-eye-icon');
+            if (!input) return;
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon?.setAttribute('data-lucide', 'eye-off');
+            } else {
+                input.type = 'password';
+                icon?.setAttribute('data-lucide', 'eye');
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+
         function openForgotPasswordModal() {
             const modal = document.getElementById('admin-forgot-modal');
             if (!modal) return;
             const currentU = (document.getElementById('admin-username-input')?.value || '').trim();
-            if (currentU) {
-                const rU = document.getElementById('reset-username-input');
-                if (rU) rU.value = currentU;
+            const rU = document.getElementById('reset-username-input');
+            if (rU) {
+                rU.value = currentU || 'sothea';
             }
             const rKey = document.getElementById('reset-recovery-key-input');
             const rPw = document.getElementById('reset-new-password-input');
@@ -4054,6 +4101,7 @@ function filterAndRenderArticles() {
             if (msgBox) msgBox.classList.add('hidden');
             modal.classList.remove('hidden');
             if (window.lucide) lucide.createIcons();
+            if (rKey) setTimeout(() => rKey.focus(), 80);
         }
 
         function closeForgotPasswordModal() {
@@ -4121,7 +4169,6 @@ function filterAndRenderArticles() {
                 if (window.lucide) lucide.createIcons();
             }
         }
-        }
 
         async function submitAdminLogin(e) {
             e.preventDefault();
@@ -4180,6 +4227,23 @@ function filterAndRenderArticles() {
                 await fetch('/api/admin/logout', { method: 'POST' });
             } catch (e) {}
             closeAdminDashboard();
+
+            // Re-hide admin button unless user is currently on the secret URL path
+            const pathname = window.location.pathname.toLowerCase();
+            const urlParams = new URLSearchParams(window.location.search);
+            const isSecretUrl = pathname.includes('/admin') || 
+                                pathname.includes('/sothea-admin') || 
+                                pathname.includes('/portal') || 
+                                pathname.includes('/secret-admin') ||
+                                urlParams.has('admin') || 
+                                urlParams.has('sothea') || 
+                                urlParams.has('secret') || 
+                                urlParams.has('manage');
+            const adminBtn = document.getElementById('admin-portal-btn');
+            if (adminBtn && !isSecretUrl) {
+                adminBtn.classList.add('hidden');
+                adminBtn.classList.remove('flex');
+            }
             showToast('បានចាកចេញពី Admin ដោយជោគជ័យ', 'info');
         }
 
@@ -5000,6 +5064,185 @@ function filterAndRenderArticles() {
         </div>
     </div>
 
+    <!-- Cambodia Retail Fuel Price Tracker Modal -->
+    <div id="fuel-price-modal" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md hidden transition-opacity duration-300">
+        <div class="relative w-full max-w-3xl bg-slate-900 border border-slate-700/80 rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
+            <!-- Header -->
+            <div class="flex items-center justify-between p-4 sm:p-5 border-b border-slate-800 bg-slate-950">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500/20 to-red-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
+                        <i data-lucide="fuel" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center space-x-2">
+                            <h3 class="font-bold text-white text-base sm:text-lg">តារាងថ្លៃលក់រាយប្រេងឥន្ធនៈនៅកម្ពុជា</h3>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">ផ្លូវការ</span>
+                        </div>
+                        <p class="text-xs text-slate-400 flex items-center space-x-1.5 mt-0.5">
+                            <span>ប្រភព៖</span>
+                            <a href="https://www.moc.gov.kh" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:text-cyan-300 hover:underline flex items-center gap-1 font-medium">
+                                <span>ក្រសួងពាណិជ្ជកម្ម (MoC)</span>
+                                <i data-lucide="external-link" class="w-3 h-3"></i>
+                            </a>
+                        </p>
+                    </div>
+                </div>
+                <button onclick="closeFuelPriceModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition cursor-pointer" title="បិទ (Close)">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body (Scrollable) -->
+            <div class="p-4 sm:p-6 overflow-y-auto space-y-4 sm:space-y-5 text-slate-200 text-xs sm:text-sm">
+                <!-- Validity Banner & Regulated Price Cap -->
+                <div class="bg-gradient-to-r from-red-950/60 via-slate-900 to-amber-950/60 border border-amber-500/30 rounded-xl p-3.5 sm:p-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3 mb-3">
+                        <div class="flex items-center space-x-2 text-xs">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span class="text-slate-300">សុពលភាពកំណត់ដោយរដ្ឋ៖</span>
+                            <strong id="fuel-effective-period" class="text-amber-300 font-bold">២១ វិច្ឆិកា ដល់ ០១ ធ្នូ ២០២៦</strong>
+                        </div>
+                        <span class="text-[11px] text-slate-400">ធ្វើបច្ចុប្បន្នភាពរៀងរាល់ ១០ថ្ងៃម្តង (MoC)</span>
+                    </div>
+
+                    <!-- Regulated Ceiling Summary Pills -->
+                    <div class="grid grid-cols-2 gap-3 text-center">
+                        <div class="bg-slate-950/80 border border-slate-800/80 rounded-lg p-2.5">
+                            <div class="text-[11px] text-slate-400 font-medium">តម្លៃពិដានសាំងធម្មតា (EA92)</div>
+                            <div id="fuel-moc-reg-price" class="text-base sm:text-lg font-black text-amber-400 mt-0.5">៤,០៥០ ៛<span class="text-xs font-normal text-slate-400">/លីត្រ</span></div>
+                        </div>
+                        <div class="bg-slate-950/80 border border-slate-800/80 rounded-lg p-2.5">
+                            <div class="text-[11px] text-slate-400 font-medium">តម្លៃពិដានប្រេងម៉ាស៊ូត (DO)</div>
+                            <div id="fuel-moc-diesel-price" class="text-base sm:text-lg font-black text-blue-400 mt-0.5">៤,៩០០ ៛<span class="text-xs font-normal text-slate-400">/លីត្រ</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Brand Comparison Cards (3 Brands) -->
+                <div>
+                    <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-2.5 flex items-center space-x-1.5">
+                        <i data-lucide="building-2" class="w-3.5 h-3.5 text-cyan-400"></i>
+                        <span>តម្លៃជាក់ស្តែងតាមបណ្តាស្ថានីយ៍ធំៗ (Major Stations)</span>
+                    </h4>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                        <!-- Caltex (Chevron) -->
+                        <div class="bg-slate-950/70 border border-rose-900/40 hover:border-rose-500/60 rounded-xl p-3.5 flex flex-col justify-between transition group">
+                            <div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <div class="flex items-center space-x-1.5">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                                        <span class="font-bold text-white text-sm">Caltex</span>
+                                    </div>
+                                    <span class="text-[10px] text-slate-400 bg-slate-900 px-2 py-0.5 rounded border border-slate-800">🇺🇸 Chevron</span>
+                                </div>
+                                <div class="text-[10px] text-rose-300/80 font-mono mb-3">Techron® Cleans Injectors</div>
+                                
+                                <div class="space-y-2">
+                                    <div class="flex items-center justify-between p-2 rounded-lg bg-slate-900/90 border border-slate-800/60">
+                                        <span class="text-xs text-slate-300">ធម្មតា (Techron 92)</span>
+                                        <span id="fuel-caltex-92" class="font-bold text-amber-400">៤,០៥០ ៛</span>
+                                    </div>
+                                    <div class="flex items-center justify-between p-2 rounded-lg bg-slate-900/90 border border-slate-800/60">
+                                        <span class="text-xs text-slate-300">ស៊ុបពែរ (Gold 95)</span>
+                                        <span id="fuel-caltex-95" class="font-bold text-emerald-400">៤,៩៥០ ៛</span>
+                                    </div>
+                                    <div class="flex items-center justify-between p-2 rounded-lg bg-slate-900/90 border border-slate-800/60">
+                                        <span class="text-xs text-slate-300">ម៉ាស៊ូត (Techron D)</span>
+                                        <span id="fuel-caltex-diesel" class="font-bold text-blue-400">៤,៩០០ ៛</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-3 pt-2 border-t border-slate-800/80 text-[10px] text-slate-400 leading-tight">
+                                រូបមន្ត Techron® កាត់បន្ថយសំណល់កំបោរ និងការពារម៉ាស៊ីន
+                            </div>
+                        </div>
+
+                        <!-- TotalEnergies -->
+                        <div class="bg-slate-950/70 border border-blue-900/40 hover:border-blue-500/60 rounded-xl p-3.5 flex flex-col justify-between transition group">
+                            <div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <div class="flex items-center space-x-1.5">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+                                        <span class="font-bold text-white text-sm">TotalEnergies</span>
+                                    </div>
+                                    <span class="text-[10px] text-slate-400 bg-slate-900 px-2 py-0.5 rounded border border-slate-800">🇫🇷 France</span>
+                                </div>
+                                <div class="text-[10px] text-blue-300/80 font-mono mb-3">Excellium™ Multi-protection</div>
+                                
+                                <div class="space-y-2">
+                                    <div class="flex items-center justify-between p-2 rounded-lg bg-slate-900/90 border border-slate-800/60">
+                                        <span class="text-xs text-slate-300">ធម្មតា (Regular 92)</span>
+                                        <span id="fuel-total-92" class="font-bold text-amber-400">៤,០៥០ ៛</span>
+                                    </div>
+                                    <div class="flex items-center justify-between p-2 rounded-lg bg-slate-900/90 border border-slate-800/60">
+                                        <span class="text-xs text-slate-300">ស៊ុបពែរ (Excellium 95)</span>
+                                        <span id="fuel-total-95" class="font-bold text-emerald-400">៤,៩៨០ ៛</span>
+                                    </div>
+                                    <div class="flex items-center justify-between p-2 rounded-lg bg-slate-900/90 border border-slate-800/60">
+                                        <span class="text-xs text-slate-300">ម៉ាស៊ូត (Excellium D)</span>
+                                        <span id="fuel-total-diesel" class="font-bold text-blue-400">៤,៩០០ ៛</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-3 pt-2 border-t border-slate-800/80 text-[10px] text-slate-400 leading-tight">
+                                រូបមន្ត Excellium™ ការពារច្រែះ និងសន្សំសំចៃប្រេងបានល្អ
+                            </div>
+                        </div>
+
+                        <!-- Kampuchea Tela -->
+                        <div class="bg-slate-950/70 border border-emerald-900/40 hover:border-emerald-500/60 rounded-xl p-3.5 flex flex-col justify-between transition group">
+                            <div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <div class="flex items-center space-x-1.5">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                                        <span class="font-bold text-white text-sm">Kampuchea Tela</span>
+                                    </div>
+                                    <span class="text-[10px] text-slate-400 bg-slate-900 px-2 py-0.5 rounded border border-slate-800">🇰🇭 កម្ពុជា</span>
+                                </div>
+                                <div class="text-[10px] text-emerald-300/80 font-mono mb-3">តេលា ស្តង់ដារជាតិខ្មែរ</div>
+                                
+                                <div class="space-y-2">
+                                    <div class="flex items-center justify-between p-2 rounded-lg bg-slate-900/90 border border-slate-800/60">
+                                        <span class="text-xs text-slate-300">ធម្មតា (Regular 92)</span>
+                                        <span id="fuel-tela-92" class="font-bold text-amber-400">៤,០៥០ ៛</span>
+                                    </div>
+                                    <div class="flex items-center justify-between p-2 rounded-lg bg-slate-900/90 border border-slate-800/60">
+                                        <span class="text-xs text-slate-300">ស៊ុបពែរ (Super 95)</span>
+                                        <span id="fuel-tela-95" class="font-bold text-emerald-400">៤,៨៥០ ៛</span>
+                                    </div>
+                                    <div class="flex items-center justify-between p-2 rounded-lg bg-slate-900/90 border border-slate-800/60">
+                                        <span class="text-xs text-slate-300">ម៉ាស៊ូត (Diesel)</span>
+                                        <span id="fuel-tela-diesel" class="font-bold text-blue-400">៤,៩០០ ៛</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-3 pt-2 border-t border-slate-800/80 text-[10px] text-slate-400 leading-tight">
+                                បណ្តាញស្ថានីយធំទូលាយគ្រប់ ២៥ រាជធានី-ខេត្ត
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Clarification / Footnote -->
+                <div class="bg-slate-950/60 border border-slate-800/60 rounded-xl p-3 text-[11px] text-slate-400 leading-relaxed">
+                    <p class="flex items-start gap-1.5">
+                        <i data-lucide="info" class="w-3.5 h-3.5 text-cyan-400 shrink-0 mt-0.5"></i>
+                        <span><strong>សម្គាល់៖</strong> តម្លៃសាំងធម្មតា (EA92) និងប្រេងម៉ាស៊ូត (DO) ត្រូវបានកំណត់តម្លៃពិដានអតិបរមាដោយ<strong>ក្រសួងពាណិជ្ជកម្មកម្ពុជា</strong> ដោយប្តូររៀងរាល់ ១០ ថ្ងៃម្តង (ថ្ងៃទី ០១, ១១, និង ២១ នៃខែ)។ ចំណែកសាំងស៊ុបពែរ (Super 95) គឺជាប្រភេទប្រេង Additive បន្ថែមរូបមន្តពិសេសរបស់ក្រុមហ៊ុននីមួយៗ ដូច្នេះតម្លៃអាចខុសគ្នាបន្តិចបន្តួចតាមស្ថានីយ។</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Footer Action -->
+            <div class="p-3 sm:p-4 border-t border-slate-800 bg-slate-950 flex items-center justify-between">
+                <span class="text-[11px] text-slate-500">ប្រព័ន្ធផ្សព្វផ្សាយព័ត៌មាន Sothea Hot News</span>
+                <button onclick="closeFuelPriceModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-semibold transition cursor-pointer">
+                    យល់ព្រម / បិទ
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Global Floating News Report Player Dock (Bottom Bar) -->
     <div id="floating-audio-dock" class="fixed bottom-3 sm:bottom-5 left-2 sm:left-6 right-2 sm:right-6 max-w-4xl mx-auto z-[60] bg-slate-900/98 backdrop-blur-xl border-2 border-cyan-500/60 rounded-2xl shadow-2xl shadow-black/95 p-2.5 sm:p-3.5 flex flex-col gap-2 transform translate-y-36 opacity-0 pointer-events-none transition-all duration-300 ease-out">
         <!-- Floating Red Close (✕) Button on top-right -->
@@ -5225,7 +5468,12 @@ function filterAndRenderArticles() {
                 </div>
                 <div>
                     <label class="block text-[11px] text-slate-300 font-semibold mb-1">ពាក្យសម្ងាត់ថ្មី (New Password)</label>
-                    <input type="password" id="reset-new-password-input" required minlength="4" placeholder="បញ្ចូលពាក្យសម្ងាត់ថ្មី..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-500">
+                    <div class="relative">
+                        <input type="password" id="reset-new-password-input" required minlength="4" placeholder="បញ្ចូលពាក្យសម្ងាត់ថ្មី..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 pr-9 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-500">
+                        <button type="button" onclick="toggleResetNewPwVisibility()" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 p-1 cursor-pointer transition">
+                            <i id="reset-new-pw-eye-icon" data-lucide="eye" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
                 </div>
                 <div id="reset-password-msg" class="hidden text-xs p-2.5 rounded-lg"></div>
                 <button type="submit" id="reset-password-btn" class="w-full py-2 bg-amber-600 hover:bg-amber-500 text-white rounded-xl text-xs font-semibold transition cursor-pointer flex items-center justify-center space-x-1.5 shadow-lg shadow-amber-950/60">

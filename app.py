@@ -25,6 +25,7 @@ import hashlib
 import alert_watcher
 import tunnel_manager
 import admin_service
+import market_service
 
 if sys.platform == "win32":
     sys.stdout.reconfigure(encoding="utf-8")
@@ -1932,7 +1933,11 @@ def api_news_speech():
         
     return send_file(audio_path, mimetype="audio/mpeg", conditional=True, max_age=86400)
 
-@app.route("/")
+@app.route("/", strict_slashes=False)
+@app.route("/admin", strict_slashes=False)
+@app.route("/sothea-admin", strict_slashes=False)
+@app.route("/portal", strict_slashes=False)
+@app.route("/secret-admin", strict_slashes=False)
 def index():
     return render_template("index.html")
 
@@ -2067,6 +2072,13 @@ def api_network_info():
         "tunnel_url": t_url,
         "best_url": t_url if t_url else domain_url
     })
+
+@app.route("/api/market-glance")
+def api_market_glance():
+    """Returns live cached market rates (Phnom Penh weather, USD/KHR, Gold, Brent Oil)."""
+    refresh = request.args.get("refresh", "false").lower() == "true"
+    data = market_service.get_market_data(force_refresh=refresh)
+    return jsonify(data)
 
 
 # ==========================================

@@ -1,12 +1,12 @@
 {
-  "admin_password_hash": "056754240f54c8031c8c15f036bc2e2933e36157d2e1031e384aa0636f90fddf",
+  "admin_password_hash": "39b9636c35d7762bfc5a397de84af422fb0a4695def82815ee7746a89ca1dc69",
   "recovery_key_hash": "09682d23feeb43ebf982d292136b076b8572816d848ef26fb1d0d6f8eae2af93",
   "admin_accounts": [
     {
       "username": "sothea",
       "display_name": "Sothea",
       "role": "owner",
-      "password_hash": "056754240f54c8031c8c15f036bc2e2933e36157d2e1031e384aa0636f90fddf",
+      "password_hash": "39b9636c35d7762bfc5a397de84af422fb0a4695def82815ee7746a89ca1dc69",
       "created_at": "2026-11-01"
     },
     {
@@ -25,31 +25,28 @@
   },
   "ads": {
     "header_banner": {
-      "enabled": false,
-      "title": "Header Banner Test",
-      "image_url": "",
-      "link_url": ""
+      "enabled": true,
+      "image_url": "/uploads/ad_header_banner_1795818829_5dbe6a.png",
+      "link_url": "https://t.me/I_hate_chocolate",
+      "title": "១. បដាក្បាលទំព័រ (Top Header Banner)"
     },
     "in_article_banner": {
       "enabled": false,
-      "title": "បដាក្នុងអត្ថបទ (In-Article Banner)",
       "image_url": "",
       "link_url": "",
-      "target": "_blank"
+      "title": "២. បដាក្នុងអត្ថបទ (In-Article Modal Banner)"
     },
     "sticky_bottom_banner": {
       "enabled": false,
-      "title": "បដាអណ្ដែតខាងក្រោម (Sticky Bottom Banner)",
       "image_url": "",
       "link_url": "",
-      "target": "_blank"
+      "title": "៣. បដាអណ្ដែតខាងក្រោមអេក្រង់ (Sticky Bottom Banner)"
     },
     "sidebar_banner": {
       "enabled": false,
-      "title": "បដាចំហៀង (Sidebar Banner)",
       "image_url": "",
       "link_url": "",
-      "target": "_blank"
+      "title": "៤. បដាចំហៀង (Sidebar Banner)"
     }
   },
   "announcement": {
