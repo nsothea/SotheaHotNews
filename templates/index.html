@@ -2534,34 +2534,10 @@ function filterAndRenderArticles() {
                 }
             }
 
-            // Detailed In-Depth 3-Paragraph Report Formatting with Interactive Stepper & Zoom
+            // Detailed In-Depth Report Formatting (3-Tier Authentic Content Engine)
             currentModalArt = art;
-            const rawSummary = art.summary_kh || 'កំពុងទាញយកអត្ថបទពិស្ដារ...';
-            currentModalParagraphs = rawSummary.split(/\n\s*\n/).filter(p => p.trim().length > 0);
-
-            // Client-side guarantee: Always format into 3 distinct structured sections (Primary, Tactical, Impact)
-            if (currentModalParagraphs.length === 1) {
-                const singleText = currentModalParagraphs[0];
-                const sentences = singleText.split(/(?<=[។\.\!\?])\s+/).filter(s => s.trim().length > 0);
-                if (sentences.length >= 3) {
-                    const chunkSize = Math.ceil(sentences.length / 3);
-                    currentModalParagraphs = [
-                        sentences.slice(0, chunkSize).join(' '),
-                        sentences.slice(chunkSize, chunkSize * 2).join(' '),
-                        sentences.slice(chunkSize * 2).join(' ')
-                    ];
-                } else {
-                    currentModalParagraphs = [
-                        singleText,
-                        `បរិបទយុទ្ធសាស្ត្រយោធា និងភូមិសាស្ត្រនយោបាយ៖ ការវិវត្តនៃព្រឹត្តិការណ៍នេះឆ្លុះបញ្ចាំងពីយុទ្ធសាស្ត្រការពារជាតិ ការពង្រាយកម្លាំង និងការប្រុងប្រយ័ត្នខ្ពស់ក្នុងតំបន់រងផលប៉ះពាល់ ដើម្បីទប់ទល់នឹងការវិវត្តសន្តិសុខជាយថាហេតុ។`,
-                        `ផលប៉ះពាល់ ស្ថានភាពមនុស្សធម៌ និងការវិវត្តបន្ត៖ ស្ថានភាពបច្ចុប្បន្នទាមទារការយកចិត្តទុកដាក់ជាអន្តរជាតិលើសុវត្ថិភាពជនស៊ីវិល ការស្តារហេដ្ឋារចនាសម្ព័ន្ធ និងស្ថិរភាពភូមិសាស្ត្រនយោបាយក្នុងតំបន់។`
-                    ];
-                }
-            } else if (currentModalParagraphs.length === 2) {
-                currentModalParagraphs.push(
-                    `ផលប៉ះពាល់ ស្ថានភាពមនុស្សធម៌ និងការវិវត្តបន្ត៖ ស្ថានភាពបច្ចុប្បន្នទាមទារការយកចិត្តទុកដាក់ជាអន្តរជាតិលើសុវត្ថិភាពជនស៊ីវិល ការស្តារហេដ្ឋារចនាសម្ព័ន្ធ និងស្ថិរភាពភូមិសាស្ត្រនយោបាយក្នុងតំបន់។`
-                );
-            }
+            const rawSummary = (art.summary_kh || '').trim();
+            currentModalParagraphs = rawSummary ? rawSummary.split(/\n\s*\n/).filter(p => p.trim().length > 0) : [];
 
             modalActiveSectionIndex = -1; // Default: Full continuous in-depth article view (អត្ថបទពិស្ដារ)
             renderModalSummary();
@@ -2662,15 +2638,114 @@ function filterAndRenderArticles() {
 
             const paragraphs = currentModalParagraphs;
             const fontClass = MODAL_FONT_SIZES[modalFontSizeLevel].textClass;
+            const originalUrl = currentModalArt ? currentModalArt.link : '#';
+            const sourceName = currentModalArt ? (currentModalArt.source || 'International Media') : 'International Media';
+            const byline = currentModalArt && currentModalArt.byline ? currentModalArt.byline : '';
+            const pubDate = currentModalArt && currentModalArt.pubDate_full_kh ? currentModalArt.pubDate_full_kh : (currentModalArt ? currentModalArt.pubDate_kh : '');
 
-            // Render Reading Navigator Pills
+            summaryBox.innerHTML = '';
+
+            // 1. TIER 3: Headline Only (0 paragraphs)
+            if (!paragraphs || paragraphs.length === 0) {
+                if (pillsBox) {
+                    pillsBox.innerHTML = `
+                        <div class="px-3 py-1 rounded-lg text-xs bg-slate-900 border border-slate-800 text-slate-400 font-semibold flex items-center space-x-1.5">
+                            <i data-lucide="tag" class="w-3.5 h-3.5 text-cyan-400"></i>
+                            <span>📌 ចំណងជើងទាន់ហេតុការណ៍ (Headline Only)</span>
+                        </div>
+                    `;
+                }
+                summaryBox.innerHTML = `
+                    <div class="space-y-4 p-5 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-xl">
+                        <div class="flex items-center space-x-2 text-cyan-400 font-bold text-sm border-b border-slate-800/80 pb-3">
+                            <i data-lucide="info" class="w-4 h-4"></i>
+                            <span>ដំណឹងទាន់ហេតុការណ៍ (Breaking Headline)</span>
+                        </div>
+                        <p class="text-slate-200 ${fontClass} leading-relaxed">
+                            សារព័ត៌មាន <strong>${escapeHtml(sourceName)}</strong> បានចុះផ្សាយចំណងជើងទាន់ហេតុការណ៍នេះ។ ខ្លឹមសារលម្អិតពេញលេញ អាចចូលអានបានដោយផ្ទាល់នៅលើគេហទំព័ររបស់ស្ថាប័នព័ត៌មានដើម។
+                        </p>
+                        <div class="pt-4 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+                            <div class="text-slate-400 text-[11px] flex flex-wrap items-center gap-2">
+                                <span>ប្រភពដើម៖ <strong class="text-white">${escapeHtml(sourceName)}</strong></span>
+                                ${byline ? `<span class="text-slate-600">•</span><span>អ្នករាយការណ៍៖ <strong class="text-amber-300">${escapeHtml(byline)}</strong></span>` : ''}
+                                ${pubDate ? `<span class="text-slate-600">•</span><span>កាលបរិច្ឆេទ៖ <strong class="text-cyan-300">${escapeHtml(pubDate)}</strong></span>` : ''}
+                            </div>
+                            <a href="${originalUrl}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs flex items-center space-x-1.5 transition shadow-md">
+                                <span>ចូលអានលើ ${escapeHtml(sourceName)}</span>
+                                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                            </a>
+                        </div>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            // 2. TIER 2: Quick Brief (1 or 2 paragraphs)
+            if (paragraphs.length < 3) {
+                if (pillsBox) {
+                    pillsBox.innerHTML = `
+                        <div class="px-3 py-1 rounded-lg text-xs bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold flex items-center space-x-1.5 shadow-sm">
+                            <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-400"></i>
+                            <span>⚡ សេចក្តីសង្ខេបបឋម (Quick Brief)</span>
+                        </div>
+                    `;
+                }
+                let briefHtml = `
+                    <div class="space-y-4 p-4 sm:p-6 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-xl">
+                        <div class="flex items-center justify-between pb-3 border-b border-slate-800/80">
+                            <div class="flex items-center space-x-2 text-amber-400 font-bold text-xs sm:text-sm">
+                                <i data-lucide="zap" class="w-4 h-4"></i>
+                                <span>សេចក្តីសង្ខេបបឋមពីប្រភពដើម (Quick Brief)</span>
+                            </div>
+                            <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                                ⚡ សង្ខេបបឋម
+                            </span>
+                        </div>
+                `;
+                paragraphs.forEach((pText) => {
+                    briefHtml += `
+                        <p class="text-slate-100 ${fontClass} text-justify leading-relaxed sm:leading-loose">
+                            ${pText.trim()}
+                        </p>
+                    `;
+                });
+                briefHtml += `
+                        <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 text-xs text-slate-300 space-y-1">
+                            <div class="flex items-center space-x-1.5 text-amber-400 font-semibold">
+                                <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                                <span>សេចក្តីជូនដំណឹងអំពីកម្រិតព័ត៌មាន (Quick Brief Notice)៖</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 leading-relaxed">
+                                អត្ថបទនេះត្រូវបានស្រង់ចេញពីសេចក្តីរាយការណ៍បឋមរបស់សារព័ត៌មាន <strong>${escapeHtml(sourceName)}</strong>។ ដោយសារប្រភពដើមបានផ្តល់ត្រឹមសេចក្តីសង្ខេបដំបូង ប្រព័ន្ធមិនបង្កើតអត្ថបទបំពេញបន្ថែមដោយឥតមានមូលដ្ឋានឡើយ។ ដើម្បីតាមដានព្រឹត្តិការណ៍ពេញលេញ សូមចុចប៊ូតុងអានអត្ថបទដើមខាងក្រោម។
+                            </p>
+                        </div>
+                        <div class="pt-4 mt-2 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+                            <div class="text-slate-400 text-[11px] flex flex-wrap items-center gap-2">
+                                <span class="flex items-center gap-1"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i> ប្រភពដើម៖ <strong class="text-white">${escapeHtml(sourceName)}</strong></span>
+                                ${byline ? `<span class="text-slate-600">•</span><span>អ្នករាយការណ៍៖ <strong class="text-amber-300">${escapeHtml(byline)}</strong></span>` : ''}
+                                ${pubDate ? `<span class="text-slate-600">•</span><span>កាលបរិច្ឆេទ៖ <strong class="text-cyan-300">${escapeHtml(pubDate)}</strong></span>` : ''}
+                            </div>
+                            <a href="${originalUrl}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center space-x-1.5 transition shadow-md">
+                                <span>អានអត្ថបទពេញលើ ${escapeHtml(sourceName)}</span>
+                                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                            </a>
+                        </div>
+                    </div>
+                `;
+                summaryBox.innerHTML = briefHtml;
+                lucide.createIcons();
+                return;
+            }
+
+            // 3. TIER 1: Full In-Depth Journalistic Report (3 sections)
             if (pillsBox) {
                 pillsBox.innerHTML = '';
                 const steps = [
                     { id: -1, label: '📖 អានអត្ថបទពិស្ដារពេញលេញ', color: 'bg-emerald-600 text-white font-bold' },
-                    { id: 0, label: '① ខ្លឹមសារចម្បង', color: 'bg-amber-500 text-slate-950 font-bold' },
-                    { id: 1, label: '② យុទ្ធសាស្ត្រយោធា', color: 'bg-blue-600 text-white font-bold' },
-                    { id: 2, label: '③ ផលប៉ះពាល់', color: 'bg-cyan-600 text-white font-bold' }
+                    { id: 0, label: '① ខ្លឹមសារ និងហេតុការណ៍ចម្បង', color: 'bg-amber-500 text-slate-950 font-bold' },
+                    { id: 1, label: '② ព័ត៌មានលម្អិត និងបរិបទ', color: 'bg-blue-600 text-white font-bold' },
+                    { id: 2, label: '③ ផលប៉ះពាល់ និងការវិវត្ត', color: 'bg-emerald-600 text-white font-bold' }
                 ];
 
                 steps.forEach(st => {
@@ -2685,23 +2760,8 @@ function filterAndRenderArticles() {
                 });
             }
 
-            summaryBox.innerHTML = '';
-
-            if (!paragraphs || paragraphs.length === 0) {
-                summaryBox.innerHTML = `
-                    <div class="p-4 sm:p-5 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-sm">
-                        <p class="text-slate-100 ${fontClass} text-justify leading-relaxed">កំពុងទាញយកអត្ថបទពិស្ដារ...</p>
-                    </div>
-                `;
-                lucide.createIcons();
-                return;
-            }
-
             // MODE A: Full Continuous In-Depth Article Reading Experience (Default -1)
             if (modalActiveSectionIndex === -1) {
-                const originalUrl = currentModalArt ? currentModalArt.link : '#';
-                const sourceName = currentModalArt ? (currentModalArt.source || 'International Media') : 'International Media';
-                
                 let fullHtml = `
                     <div class="space-y-4 p-4 sm:p-6 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-xl">
                         <div class="flex items-center justify-between pb-3 border-b border-slate-800/80">
@@ -2737,9 +2797,10 @@ function filterAndRenderArticles() {
 
                 fullHtml += `
                         <div class="pt-4 mt-4 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-                            <div class="text-slate-400 text-[11px] flex items-center gap-1.5">
-                                <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
-                                <span>ប្រភពដើម៖ <strong class="text-white">${escapeHtml(sourceName)}</strong> • រៀបរៀងជាភាសាខ្មែរពិស្ដារដោយ Sothea Hot News</span>
+                            <div class="text-slate-400 text-[11px] flex flex-wrap items-center gap-2">
+                                <span class="flex items-center gap-1"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i> ប្រភពដើម៖ <strong class="text-white">${escapeHtml(sourceName)}</strong></span>
+                                ${byline ? `<span class="text-slate-600">•</span><span>អ្នករាយការណ៍៖ <strong class="text-amber-300">${escapeHtml(byline)}</strong></span>` : ''}
+                                ${pubDate ? `<span class="text-slate-600">•</span><span>កាលបរិច្ឆេទ៖ <strong class="text-cyan-300">${escapeHtml(pubDate)}</strong></span>` : ''}
                             </div>
                             <a href="${originalUrl}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs flex items-center space-x-1.5 transition border border-slate-700 hover:text-white">
                                 <span>អានកាសែតដើម</span>

@@ -114,7 +114,9 @@ def load_recent_alerts_from_disk(limit: int = 30) -> List[Dict[str, Any]]:
                                 'ស្ថានការណ៍ជម្លោះប្រដាប់អាវុធនៅមីយ៉ាន់ម៉ាពាក់ព័ន្ធនឹង',
                                 'ព្រឹត្តិការណ៍សំខាន់នៅប្រទេសថៃ និងតំបន់ព្រំដែនជុំវិញ',
                                 'ការវិវត្តយោធាជើងទឹកដ៏មានឥទ្ធិពល',
-                                'នៅលើសមរភូមិជាក់ស្តែង ការប៉ះទង្គិចគ្នា និងការប្រឈមមុខដាក់គ្នាបានបន្តបង្កើតសម្ពាធ'
+                                'នៅលើសមរភូមិជាក់ស្តែង ការប៉ះទង្គិចគ្នា និងការប្រឈមមុខដាក់គ្នាបានបន្តបង្កើតសម្ពាធ',
+                                'កំពុងស្ថិតក្រោមការយកចិត្តទុកដាក់ និងតាមដានយ៉ាងដិតដល់',
+                                'ត្រូវបានចុះផ្សាយជាផ្លូវការដោយ'
                             ]
                             if any(p in summary_kh for p in canned_phrases):
                                 summary_kh = ""
@@ -415,9 +417,12 @@ SUMMARY_CACHE = {}
 
 def generate_khmer_summary(title_en: str, source: str, category_key: str = "", article_text: str = "", description: str = "", article_url: str = "") -> str:
     """
-    Generates an authentic, in-depth journalistic report in Khmer derived strictly
-    from the original news source's content (article_text, description, or live URL extraction).
-    100% faithful to the publisher's actual reporting. Zero canned templates.
+    Generates a 3-Tier authentic journalistic report in Khmer derived strictly
+    from the original news source's content (article_text or RSS description).
+    - Tier 1 (>=3 paragraphs): Full 3-part narrative report
+    - Tier 2 (1-2 paragraphs or description): Single faithful Quick Brief
+    - Tier 3 (no body): Returns empty string (Headline Only)
+    Zero canned filler or boilerplate templates.
     """
     cache_key = f"{title_en}|{category_key}"
     if cache_key in SUMMARY_CACHE and SUMMARY_CACHE[cache_key]:
@@ -433,15 +438,13 @@ def generate_khmer_summary(title_en: str, source: str, category_key: str = "", a
         if any(bad in clean_desc.lower() for bad in ['please enable js', 'javascript is disabled', 'subscribe to read']):
             clean_desc = ""
 
-    # 2. Extract paragraphs from article_text if available
+    # 2. Extract substantive paragraphs from article_text if available
     body_paras = []
     if article_text:
         for p in article_text.split("\n\n"):
             p_clean = p.strip()
-            if len(p_clean) > 40 and not any(bad in p_clean.lower() for bad in ['cookie', 'subscribe', 'all rights reserved', 'advertisement', 'newsletter', 'privacy policy']):
+            if len(p_clean) > 40 and not any(bad in p_clean.lower() for bad in ['cookie', 'subscribe', 'all rights reserved', 'advertisement', 'newsletter', 'privacy policy', 'to view this video please enable javascript']):
                 body_paras.append(p_clean)
-                if len(body_paras) >= 3:
-                    break
 
     # 3. If neither description nor body_paras is available, try fetching article text directly if URL is provided
     if not clean_desc and not body_paras and article_url:
@@ -451,40 +454,43 @@ def generate_khmer_summary(title_en: str, source: str, category_key: str = "", a
             if media_info.get("article_text"):
                 for p in media_info["article_text"].split("\n\n"):
                     p_clean = p.strip()
-                    if len(p_clean) > 40:
+                    if len(p_clean) > 40 and not any(bad in p_clean.lower() for bad in ['cookie', 'subscribe', 'all rights reserved', 'advertisement', 'newsletter', 'privacy policy', 'to view this video please enable javascript']):
                         body_paras.append(p_clean)
-                        if len(body_paras) >= 3:
-                            break
         except Exception:
             pass
 
-    # 4. Construct authentic paragraphs
     kh_paras = []
 
-    # Lead Paragraph: Authentic lead from source
-    if clean_desc:
-        kh_desc = translate_to_khmer(clean_desc)
-        p1 = f"យោងតាមសេចក្តីរាយការណ៍ផ្ទាល់ពីសារព័ត៌មាន {source} ជុំវិញ «{kh_title}»៖ {kh_desc}"
-        kh_paras.append(p1)
-    elif body_paras:
-        kh_lead = translate_to_khmer(body_paras[0])
-        p1 = f"យោងតាមសេចក្តីរាយការណ៍ពី {source} ជុំវិញ «{kh_title}»៖ {kh_lead}"
-        kh_paras.append(p1)
-        body_paras = body_paras[1:]
+    # TIER 1: Full 3-part narrative report when >=3 substantive paragraphs exist
+    if len(body_paras) >= 3:
+        total_p = len(body_paras)
+        p_len1 = max(1, total_p // 3)
+        p_len2 = max(1, (total_p - p_len1) // 2)
+
+        part1_en = " ".join(body_paras[:p_len1])
+        part2_en = " ".join(body_paras[p_len1:p_len1 + p_len2])
+        part3_en = " ".join(body_paras[p_len1 + p_len2:])
+
+        kh1 = translate_to_khmer(part1_en)
+        kh_paras.append(f"យោងតាមសេចក្តីរាយការណ៍ផ្ទាល់ពី {source} ជុំវិញ «{kh_title}»៖ {kh1}")
+
+        kh2 = translate_to_khmer(part2_en)
+        if kh2:
+            kh_paras.append(kh2)
+
+        kh3 = translate_to_khmer(part3_en)
+        if kh3:
+            kh_paras.append(kh3)
+
+    # TIER 2: Quick Brief when 1-2 paragraphs or description exist
+    elif body_paras or clean_desc:
+        brief_en = " ".join(body_paras) if body_paras else clean_desc
+        kh_brief = translate_to_khmer(brief_en)
+        kh_paras.append(f"យោងតាមសេចក្តីរាយការណ៍បឋមពី {source} ជុំវិញ «{kh_title}»៖ {kh_brief}")
+
+    # TIER 3: Headline Only
     else:
-        p1 = f"យោងតាមសេចក្តីរាយការណ៍ពីសារព័ត៌មាន {source} ព្រឹត្តិការណ៍សំខាន់ចុងក្រោយបានឱ្យដឹងជុំវិញ «{kh_title}»។ ព័ត៌មានលម្អិតនៃហេតុការណ៍នេះ ត្រូវបានចុះផ្សាយជាផ្លូវការដោយ {source} ពីតំបន់កើតហេតុផ្ទាល់។"
-        kh_paras.append(p1)
-
-    # Secondary & Context Paragraphs from real source
-    for p in body_paras:
-        kh_p = translate_to_khmer(p)
-        if kh_p and len(kh_p) > 20 and kh_p not in kh_paras:
-            kh_paras.append(kh_p)
-
-    # If only 1 paragraph was generated, add an authentic journalistic follow-up
-    if len(kh_paras) == 1:
-        p2 = f"របាយការណ៍បន្ថែមរបស់ {source} បានបញ្ជាក់ថា ព្រឹត្តិការណ៍នេះកំពុងស្ថិតក្រោមការយកចិត្តទុកដាក់ និងតាមដានយ៉ាងដិតដល់ពីសំណាក់មជ្ឈដ្ឋានពាក់ព័ន្ធ ខណៈដែលព័ត៌មានលម្អិតបន្ថែមត្រូវបានបន្តធ្វើបច្ចុប្បន្នភាពជាបន្តបន្ទាប់។"
-        kh_paras.append(p2)
+        return ""
 
     summary = "\n\n".join(kh_paras)
     SUMMARY_CACHE[cache_key] = summary
@@ -601,12 +607,32 @@ def trigger_alert(item: Dict[str, str], is_test: bool = False):
     """Emit sound, pop up Windows Toast in Khmer with clickable link, print banner, send to Telegram/Discord, and log to file."""
     timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     khmer_title = translate_to_khmer(item['title'])
+
+    # Extract authentic media, full article text, byline, and video directly from source first
+    article_text = ""
+    try:
+        from media_extractor import extract_real_article_media
+        media_info = extract_real_article_media(item.get('link', ''), item.get('title', ''))
+        if media_info.get('image'):
+            item['image'] = media_info['image']
+            item['images'] = media_info['images']
+        if media_info.get('real_url'):
+            item['real_link'] = media_info['real_url']
+        item['has_video'] = media_info.get('has_video', False)
+        item['video_url'] = media_info.get('video_url', '')
+        item['byline'] = media_info.get('byline', '')
+        item['published_time'] = media_info.get('published_time', '')
+        article_text = media_info.get('article_text', '')
+    except Exception:
+        pass
+
     khmer_summary = generate_khmer_summary(
         item['title'], 
         item['source'], 
         category_key="", 
+        article_text=article_text,
         description=item.get('description', ''), 
-        article_url=item.get('link', '')
+        article_url=item.get('real_link') or item.get('link', '')
     )
 
     t_lower = item['title'].lower()
@@ -647,20 +673,6 @@ def trigger_alert(item: Dict[str, str], is_test: bool = False):
         except Exception:
             pass
 
-    # Extract authentic media (image and video) directly from source
-    try:
-        from media_extractor import extract_real_article_media
-        media_info = extract_real_article_media(item.get('link', ''), item.get('title', ''))
-        if media_info.get('image'):
-            item['image'] = media_info['image']
-            item['images'] = media_info['images']
-        if media_info.get('real_url'):
-            item['real_link'] = media_info['real_url']
-        item['has_video'] = media_info.get('has_video', False)
-        item['video_url'] = media_info.get('video_url', '')
-    except Exception:
-        pass
-
     # Visual Windows Desktop Toast Notification in Khmer with Clickable Link
     toast_title = f"{toast_prefix}: {item['source']}"
     toast_body = f"{khmer_title}\n{khmer_summary}"
@@ -672,10 +684,14 @@ def trigger_alert(item: Dict[str, str], is_test: bool = False):
         send_discord_alert(item, khmer_title, khmer_summary)
 
     # In-memory alert store for Web UI API
+    alert_tier = "full" if len(khmer_summary.split("\n\n")) >= 3 else ("brief" if khmer_summary else "headline")
     alert_record = {
         "timestamp": timestamp,
         "title_kh": khmer_title,
         "summary_kh": khmer_summary,
+        "tier": alert_tier,
+        "byline": item.get('byline', ''),
+        "published_time": item.get('published_time', ''),
         "title_en": item['title'],
         "source": item['source'],
         "pubDate": item['pubDate'],

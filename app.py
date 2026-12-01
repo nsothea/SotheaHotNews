@@ -753,6 +753,12 @@ def get_source_score(article: dict) -> int:
     cat = (article.get("category") or "").strip()
     if cat and cat != "all":
         score += 1
+    if article.get("tier") == "full":
+        score += 50
+    elif article.get("tier") == "brief":
+        score += 10
+    if article.get("byline"):
+        score += 15
     if article.get("is_breaking_alert"):
         score += 20
     return score
@@ -863,8 +869,10 @@ def load_news_database() -> list:
     if not os.path.exists(NEWS_DB_FILE):
         return []
     try:
-        with open(NEWS_DB_FILE, "r", encoding="utf-8") as f:
-            data = json.load(f)
+        with open(NEWS_DB_FILE, "rb") as f:
+            raw = f.read()
+        s = raw.decode("utf-8", errors="replace")
+        data = json.loads(s, strict=False)
         if isinstance(data, list):
             now_ts = time.time()
             seen_imgs = set()
@@ -906,7 +914,21 @@ def save_news_database(articles: list):
         tmp_file = NEWS_DB_FILE + ".tmp"
         with open(tmp_file, "w", encoding="utf-8") as f:
             json.dump(valid, f, ensure_ascii=False, indent=2)
-        os.replace(tmp_file, NEWS_DB_FILE)
+        replaced = False
+        for _ in range(3):
+            try:
+                os.replace(tmp_file, NEWS_DB_FILE)
+                replaced = True
+                break
+            except Exception:
+                time.sleep(0.1)
+        if not replaced:
+            with open(NEWS_DB_FILE, "w", encoding="utf-8") as f:
+                json.dump(valid, f, ensure_ascii=False, indent=2)
+            try:
+                if os.path.exists(tmp_file): os.remove(tmp_file)
+            except Exception:
+                pass
     except Exception as e:
         print(f"[!] Error saving news database: {e}", file=sys.stderr)
 
@@ -1003,6 +1025,11 @@ def refine_journalistic_khmer(text: str) -> str:
         (r'លោក\s*Melania Trump', 'លោកស្រី Melania Trump'),
         (r'ក្រុម\s*ក្រុមហ៊ូធី', 'ក្រុមហ៊ូធី'),
         (r'លោក\s*លោក', 'លោក'),
+        (r'ហាមឃាត់ការរាយការណ៍អំពីប្រព័ន្ធផ្សព្វផ្សាយ', 'ហាមឃាត់ការរាយការណ៍ក្នុងប្រព័ន្ធផ្សព្វផ្សាយ'),
+        (r'ការរាយការណ៍អំពីប្រព័ន្ធផ្សព្វផ្សាយមួយចំនួន', 'ការរាយការណ៍ប្រភេទមួយចំនួនក្នុងប្រព័ន្ធផ្សព្វផ្សាយ'),
+        (r'ហាមឃាត់ប្រព័ន្ធផ្សព្វផ្សាយពីការ', 'ហាមឃាត់ប្រព័ន្ធផ្សព្វផ្សាយមិនឱ្យ'),
+        (r'Dmytro Lytvyn', 'លោក Dmytro Lytvyn ទីប្រឹក្សាប្រធានាធិបតី'),
+        (r'Vitali Klitschko', 'លោក Vitali Klitschko អភិបាលក្រុងកៀវ'),
     ]
     for pattern, repl in replacements:
         text = re.sub(pattern, repl, text, flags=re.IGNORECASE)
@@ -1119,15 +1146,13 @@ def generate_khmer_summary(title_en: str, source: str, category_key: str, articl
         if any(bad in clean_desc.lower() for bad in ['please enable js', 'javascript is disabled', 'subscribe to read']):
             clean_desc = ""
 
-    # 2. Extract paragraphs from article_text if available
+    # 2. Extract substantive paragraphs from article_text if available
     body_paras = []
     if article_text:
         for p in article_text.split("\n\n"):
             p_clean = p.strip()
-            if len(p_clean) > 40 and not any(bad in p_clean.lower() for bad in ['cookie', 'subscribe', 'all rights reserved', 'advertisement', 'newsletter', 'privacy policy']):
+            if len(p_clean) > 40 and not any(bad in p_clean.lower() for bad in ['cookie', 'subscribe', 'all rights reserved', 'advertisement', 'newsletter', 'privacy policy', 'to view this video please enable javascript']):
                 body_paras.append(p_clean)
-                if len(body_paras) >= 3:
-                    break
 
     # 3. If neither description nor body_paras is available, try fetching article text directly if URL is provided
     if not clean_desc and not body_paras and article_url:
@@ -1137,40 +1162,49 @@ def generate_khmer_summary(title_en: str, source: str, category_key: str, articl
             if media_info.get("article_text"):
                 for p in media_info["article_text"].split("\n\n"):
                     p_clean = p.strip()
-                    if len(p_clean) > 40:
+                    if len(p_clean) > 40 and not any(bad in p_clean.lower() for bad in ['cookie', 'subscribe', 'all rights reserved', 'advertisement', 'newsletter', 'privacy policy', 'to view this video please enable javascript']):
                         body_paras.append(p_clean)
-                        if len(body_paras) >= 3:
-                            break
         except Exception:
             pass
 
-    # 4. Construct authentic paragraphs
     kh_paras = []
 
-    # Lead Paragraph: Authentic lead from source
-    if clean_desc:
-        kh_desc = translate_to_khmer(clean_desc)
-        p1 = f"យោងតាមសេចក្តីរាយការណ៍ផ្ទាល់ពីសារព័ត៌មាន {source} ជុំវិញ «{kh_title}»៖ {kh_desc}"
-        kh_paras.append(p1)
-    elif body_paras:
-        kh_lead = translate_to_khmer(body_paras[0])
-        p1 = f"យោងតាមសេចក្តីរាយការណ៍ពី {source} ជុំវិញ «{kh_title}»៖ {kh_lead}"
-        kh_paras.append(p1)
-        body_paras = body_paras[1:]
+    # TIER 1: When 3 or more substantive paragraphs exist from the original news publisher
+    if len(body_paras) >= 3:
+        total_p = len(body_paras)
+        # Partition body paragraphs into 3 balanced narrative sections
+        # Part 1: Primary Action / Decrees / Core Event (approx first 1/3)
+        # Part 2: Context / Background / Casualties (approx middle 1/3)
+        # Part 3: Strategic Rationale / Official Quotes / Enforcement & Impact (remaining)
+        p_len1 = max(1, total_p // 3)
+        p_len2 = max(1, (total_p - p_len1) // 2)
+
+        part1_en = " ".join(body_paras[:p_len1])
+        part2_en = " ".join(body_paras[p_len1:p_len1 + p_len2])
+        part3_en = " ".join(body_paras[p_len1 + p_len2:])
+
+        kh1 = translate_to_khmer(part1_en)
+        lead_kh = f"យោងតាមសេចក្តីរាយការណ៍ផ្ទាល់ពី {source} ជុំវិញ «{kh_title}»៖ {kh1}"
+        kh_paras.append(lead_kh)
+
+        kh2 = translate_to_khmer(part2_en)
+        if kh2:
+            kh_paras.append(kh2)
+
+        kh3 = translate_to_khmer(part3_en)
+        if kh3:
+            kh_paras.append(kh3)
+
+    # TIER 2: When only 1 or 2 paragraphs or RSS description exist (Quick Brief)
+    elif body_paras or clean_desc:
+        brief_en = " ".join(body_paras) if body_paras else clean_desc
+        kh_brief = translate_to_khmer(brief_en)
+        lead_kh = f"យោងតាមសេចក្តីរាយការណ៍បឋមពី {source} ជុំវិញ «{kh_title}»៖ {kh_brief}"
+        kh_paras.append(lead_kh)
+
+    # TIER 3: When no body or description is available
     else:
-        p1 = f"យោងតាមសេចក្តីរាយការណ៍ពីសារព័ត៌មាន {source} ព្រឹត្តិការណ៍សំខាន់ចុងក្រោយបានឱ្យដឹងជុំវិញ «{kh_title}»។ ព័ត៌មានលម្អិតនៃហេតុការណ៍នេះ ត្រូវបានចុះផ្សាយជាផ្លូវការដោយ {source} ពីតំបន់កើតហេតុផ្ទាល់។"
-        kh_paras.append(p1)
-
-    # Secondary & Context Paragraphs from real source
-    for p in body_paras:
-        kh_p = translate_to_khmer(p)
-        if kh_p and len(kh_p) > 20 and kh_p not in kh_paras:
-            kh_paras.append(kh_p)
-
-    # If only 1 paragraph was generated, add an authentic journalistic follow-up
-    if len(kh_paras) == 1:
-        p2 = f"របាយការណ៍បន្ថែមរបស់ {source} បានបញ្ជាក់ថា ព្រឹត្តិការណ៍នេះកំពុងស្ថិតក្រោមការយកចិត្តទុកដាក់ និងតាមដានយ៉ាងដិតដល់ពីសំណាក់មជ្ឈដ្ឋានពាក់ព័ន្ធ ខណៈដែលព័ត៌មានលម្អិតបន្ថែមត្រូវបានបន្តធ្វើបច្ចុប្បន្នភាពជាបន្តបន្ទាប់។"
-        kh_paras.append(p2)
+        return ""
 
     summary = "\n\n".join(kh_paras)
     SUMMARY_CACHE[cache_key] = summary
@@ -1234,11 +1268,15 @@ def fetch_category_news(category_key: str, count: int = 12):
                     video_url = direct_video or ARTICLE_VIDEO_CACHE.get(title.strip().lower(), "")
                     has_video = bool(video_url)
 
+                    tier = "full" if len(kh_summary.split("\n\n")) >= 3 else ("brief" if kh_summary else "headline")
                     seen_titles.add(title.lower())
                     items.append({
                         "title_en": title,
                         "title_kh": kh_title,
                         "summary_kh": kh_summary,
+                        "tier": tier,
+                        "byline": media_info.get("byline", ""),
+                        "published_time": media_info.get("published_time", ""),
                         "link": link,
                         "source": source_name,
                         "pubDate": pub_date,
@@ -1333,10 +1371,14 @@ def fetch_category_news(category_key: str, count: int = 12):
                     has_v = bool(v_url)
                     pub_dt = cand["pub_dt"]
 
+                    tier = "full" if len(kh_summary.split("\n\n")) >= 3 else ("brief" if kh_summary else "headline")
                     return {
                         "title_en": cand["title"],
                         "title_kh": kh_title,
                         "summary_kh": kh_summary,
+                        "tier": tier,
+                        "byline": media_info.get("byline", ""),
+                        "published_time": media_info.get("published_time", ""),
                         "link": media_info.get("real_url") or cand["link"],
                         "source": cand["source"],
                         "pubDate": cand["pub_date"],
@@ -1506,7 +1548,9 @@ def _execute_full_news_scrape(target_category: str = "all") -> list:
                 "ស្ថានការណ៍ជម្លោះប្រដាប់អាវុធនៅមីយ៉ាន់ម៉ាពាក់ព័ន្ធនឹង",
                 "ព្រឹត្តិការណ៍សំខាន់នៅប្រទេសថៃ និងតំបន់ព្រំដែនជុំវិញ",
                 "ការវិវត្តយោធាជើងទឹកដ៏មានឥទ្ធិពល",
-                "នៅលើសមរភូមិជាក់ស្តែង ការប៉ះទង្គិចគ្នា និងការប្រឈមមុខដាក់គ្នាបានបន្តបង្កើតសម្ពាធ"
+                "នៅលើសមរភូមិជាក់ស្តែង ការប៉ះទង្គិចគ្នា និងការប្រឈមមុខដាក់គ្នាបានបន្តបង្កើតសម្ពាធ",
+                "កំពុងស្ថិតក្រោមការយកចិត្តទុកដាក់ និងតាមដានយ៉ាងដិតដល់",
+                "ត្រូវបានចុះផ្សាយជាផ្លូវការដោយ"
             ]
             is_canned = any(phrase in existing_summary for phrase in canned_phrases)
             if len(paras) < 3 or is_canned:
@@ -1521,10 +1565,14 @@ def _execute_full_news_scrape(target_category: str = "all") -> list:
             else:
                 full_summary = existing_summary
 
+            alert_tier = "full" if len(full_summary.split("\n\n")) >= 3 else ("brief" if full_summary else "headline")
             alert_card = {
                 "title_en": al.get("title_en", ""),
                 "title_kh": al.get("title_kh", ""),
                 "summary_kh": full_summary,
+                "tier": alert_tier,
+                "byline": media_info.get("byline", "") or al.get("byline", ""),
+                "published_time": media_info.get("published_time", "") or al.get("published_time", ""),
                 "link": real_link,
                 "source": al.get("source", "Breaking News Alert"),
                 "pubDate": pub_date_str or al.get("timestamp", ""),

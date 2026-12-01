@@ -92,27 +92,31 @@ CRAWLER_HEADERS = [
     }
 ]
 
-def extract_real_article_media(url: str, title: str = "", category_hint: str = "") -> dict:
+def extract_real_article_media(url: str, title: str = "", category_hint: str = "", force: bool = False) -> dict:
     """
     Decodes Google News redirect if needed, fetches the original article webpage
-    using social crawler headers, and extracts authentic og:image and embedded video.
+    using social crawler headers, and extracts authentic og:image, embedded video,
+    full narrative article text, byline, and publication date.
     Returns: {
         'real_url': str,
         'image': str or None,
         'images': list of str,
         'has_video': bool,
-        'video_url': str or None
+        'video_url': str or None,
+        'article_text': str,
+        'byline': str,
+        'published_time': str
     }
     """
     if not url:
-        return {'real_url': '', 'image': None, 'images': [], 'has_video': False, 'video_url': None}
+        return {'real_url': '', 'image': None, 'images': [], 'has_video': False, 'video_url': None, 'article_text': '', 'byline': '', 'published_time': ''}
 
     cache_key = url.strip()
-    if cache_key in METADATA_CACHE:
+    if not force and cache_key in METADATA_CACHE:
         cached = METADATA_CACHE[cache_key]
         img = cached.get('image')
-        # Only use cache if it's not the old dummy missile image
-        if img and 'Faaz-missile' not in img and 'twz.com' not in img:
+        # Only use cache if it has article_text and is not a dummy image
+        if img and 'Faaz-missile' not in img and 'twz.com' not in img and cached.get('article_text'):
             return cached
 
     real_url = url
@@ -198,14 +202,78 @@ def extract_real_article_media(url: str, title: str = "", category_hint: str = "
                     result['video_url'] = f"https://www.youtube.com/embed/{yt_match.group(1)}"
                     break
 
-        # 3. Extract authentic in-depth article body text
+        # 3. Extract authentic in-depth article body text, byline, and published date
+        byline_cand = ""
+        date_cand = ""
+
+        # 1. HTML elements with agency detection (e.g. Dmytro Hubenko with AFP, dpa)
+        b_el = soup.find(class_=re.compile(r'byline|author-link|author-name|article__byline|story-byline|post-author', re.I))
+        if b_el:
+            parent_txt = b_el.parent.get_text(' ', strip=True) if b_el.parent else ''
+            if parent_txt and len(parent_txt) < 80 and any(w in parent_txt.lower() for w in ['afp', 'dpa', 'reuters', 'ap', 'with ']):
+                byline_cand = parent_txt
+            else:
+                byline_cand = b_el.get_text(strip=True)
+
+        # 2. Schema.org JSON-LD (most reliable across major publishers)
+        for s_tag in soup.find_all('script', type='application/ld+json'):
+            try:
+                js = json.loads(s_tag.string or '')
+                items = js if isinstance(js, list) else [js]
+                for it in items:
+                    if not isinstance(it, dict): continue
+                    if not byline_cand:
+                        auth = it.get('author')
+                        if isinstance(auth, list) and auth:
+                            names = [a.get('name') for a in auth if isinstance(a, dict) and a.get('name')]
+                            if names: byline_cand = ', '.join(names)
+                        elif isinstance(auth, dict) and auth.get('name'):
+                            byline_cand = auth.get('name')
+                        elif isinstance(auth, str):
+                            byline_cand = auth
+                    if not date_cand:
+                        dp = it.get('datePublished') or it.get('dateCreated')
+                        if dp and isinstance(dp, str):
+                            date_cand = dp
+            except Exception:
+                pass
+
+        if not byline_cand:
+            m_auth = soup.find('meta', attrs={'name': 'author'}) or soup.find('meta', attrs={'property': 'article:author'}) or soup.find('meta', attrs={'name': 'byl'})
+            if m_auth and m_auth.get('content'):
+                byline_cand = m_auth.get('content').strip()
+
+        if not date_cand:
+            m_time = soup.find('meta', attrs={'property': 'article:published_time'}) or soup.find('meta', attrs={'name': 'publish-date'}) or soup.find('meta', attrs={'name': 'date'})
+            if m_time and m_time.get('content'):
+                date_cand = m_time.get('content').strip()
+            if not date_cand:
+                t_el = soup.find('time')
+                if t_el:
+                    date_cand = t_el.get('datetime') or t_el.get_text(strip=True)
+
+        if byline_cand:
+            byline_cand = re.sub(r'^(by|written by|author:)\s*', '', byline_cand, flags=re.I).strip()
+            byline_cand = re.sub(r'\s+', ' ', byline_cand)
+            result['byline'] = byline_cand
+
+        if date_cand:
+            result['published_time'] = date_cand.strip()
+
+        # Extract authentic narrative paragraphs (up to 15)
         extracted_paras = []
         article_elem = soup.find('article') or soup.find(class_=re.compile(r'article-body|story-body|entry-content|post-content|main-content|story-content', re.I)) or soup
+        bad_p_tokens = [
+            'cookie', 'subscribe', 'all rights reserved', 'advertisement', 'sign up', 
+            'newsletter', 'privacy policy', 'terms of service', 'read more:', 'follow us on',
+            'to view this video please enable javascript', 'consider upgrading to a web browser',
+            'supports html5 video', 'editor\'s note: this is a developing story'
+        ]
         for p in article_elem.find_all('p'):
             t = p.get_text(strip=True)
-            if len(t) > 70 and not any(bad in t.lower() for bad in ['cookie', 'subscribe', 'all rights reserved', 'advertisement', 'sign up', 'newsletter', 'privacy policy', 'terms of service', 'read more:', 'follow us on']):
+            if len(t) > 40 and not any(bad in t.lower() for bad in bad_p_tokens):
                 extracted_paras.append(t)
-                if len(extracted_paras) >= 8:
+                if len(extracted_paras) >= 15:
                     break
         if extracted_paras:
             result['article_text'] = "\n\n".join(extracted_paras)
