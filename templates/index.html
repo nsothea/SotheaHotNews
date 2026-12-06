@@ -734,7 +734,7 @@
                                         <i data-lucide="volume-2" class="w-3.5 h-3.5 text-cyan-400"></i>
                                         <span>ស្តាប់ការរាយការណ៍ព័ត៌មានពិស្តារ</span>
                                     </span>
-                                    <span id="modal-speech-status" class="text-[10px] text-slate-400 bg-slate-800/80 px-2 py-0.5 rounded-full border border-slate-700/60 font-medium">ត្រៀមរួចរាល់</span>
+                                    <span id="modal-speech-status" class="text-[10px] text-slate-400 bg-slate-800/80 px-2 py-0.5 rounded-full border border-slate-700/60 font-medium inline-flex items-center space-x-1">ត្រៀមរួចរាល់</span>
                                 </div>
                                 <p class="text-[11px] text-slate-400 truncate" id="modal-speech-subtitle">ចុចប៊ូតុង Play ដើម្បីស្តាប់សំឡេងអានព័ត៌មានលម្អិត</p>
                             </div>
@@ -744,7 +744,10 @@
                                 <span id="modal-voice-icon">👨</span>
                                 <span id="modal-voice-name">លោក ពិសិដ្ឋ</span>
                             </button>
-                            <span id="modal-speech-time" class="text-[11px] font-mono text-cyan-400 font-semibold">00:00 / 00:00</span>
+                            <span class="inline-flex items-center space-x-1 px-2 py-1 rounded-lg bg-slate-950/70 border border-cyan-500/30 text-[11px] font-mono text-cyan-300 font-semibold" title="រយៈពេលសំឡេងរាយការណ៍ (Duration)">
+                                <i data-lucide="clock" class="w-3.5 h-3.5 text-cyan-400 shrink-0"></i>
+                                <span id="modal-speech-time">00:00 / 00:00</span>
+                            </span>
                             <button id="modal-speech-speed" onclick="cycleAudioSpeed()" class="px-2 py-1 rounded text-[11px] font-mono font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer" title="ល្បឿនអាន (Playback Speed)">1.25x</button>
                             <button onclick="stopAudio()" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-red-400 transition cursor-pointer" title="បញ្ឈប់ (Stop)">
                                 <i data-lucide="square" class="w-4 h-4"></i>
@@ -1142,11 +1145,16 @@
                             <button 
                                 onclick="event.stopPropagation(); toggleArticleAudio(${realIndex >= 0 ? realIndex : 0}, this)" 
                                 id="hero-speech-btn-${idx}" 
+                                data-art-idx="${realIndex >= 0 ? realIndex : 0}"
                                 class="news-speech-btn inline-flex items-center space-x-2 bg-cyan-600/90 hover:bg-cyan-500 text-white font-bold px-3.5 py-2 rounded-xl transition shadow-lg shadow-cyan-950/40 text-xs sm:text-sm cursor-pointer border border-cyan-400/40 group/hspeech"
                                 title="ចុចដើម្បីស្តាប់ការអានរាយការណ៍ព័ត៌មានជាសំឡេង"
                             >
-                                <i data-lucide="volume-2" class="w-4 h-4 text-cyan-200 group-hover/hspeech:scale-110 transition speech-icon"></i>
+                                <span class="speech-icon-slot inline-flex items-center"><i data-lucide="volume-2" class="w-4 h-4 text-cyan-200 group-hover/hspeech:scale-110 transition"></i></span>
                                 <span class="speech-label">រាយការណ៍ព័ត៌មាន</span>
+                                <span class="inline-flex items-center space-x-1 text-[10px] font-mono bg-slate-950/50 text-cyan-100 px-1.5 py-0.5 rounded-md border border-cyan-300/30" title="រយៈពេលសំឡេងប៉ាន់ស្មាន">
+                                    <i data-lucide="clock" class="w-3 h-3 text-cyan-300"></i>
+                                    <span class="speech-dur">${formatAudioTime(estimateAudioDurationSeconds(art))}</span>
+                                </span>
                             </button>
                             <a 
                                 href="${art.link}" 
@@ -2145,11 +2153,16 @@ function filterAndRenderArticles() {
                                 <button 
                                     onclick="event.stopPropagation(); toggleArticleAudio(${globalIndex}, this)"
                                     id="speech-btn-${globalIndex}"
+                                    data-art-idx="${globalIndex}"
                                     class="news-speech-btn inline-flex items-center space-x-1.5 text-cyan-300 hover:text-white font-medium bg-cyan-950/70 hover:bg-cyan-900/90 border border-cyan-700/60 hover:border-cyan-500 px-2.5 py-1.5 rounded-lg transition shadow-sm text-xs cursor-pointer group/speech shrink-0"
                                     title="ចុចដើម្បីស្តាប់ការអានរាយការណ៍ព័ត៌មានជាសំឡេង"
                                 >
-                                    <i data-lucide="volume-2" class="w-3.5 h-3.5 text-cyan-400 group-hover/speech:scale-110 transition speech-icon"></i>
+                                    <span class="speech-icon-slot inline-flex items-center"><i data-lucide="volume-2" class="w-3.5 h-3.5 text-cyan-400 group-hover/speech:scale-110 transition"></i></span>
                                     <span class="speech-label">រាយការណ៍ព័ត៌មាន</span>
+                                    <span class="inline-flex items-center space-x-0.5 text-[10px] font-mono bg-slate-900/80 text-cyan-300 px-1.5 py-0.2 rounded border border-cyan-700/50" title="រយៈពេលសំឡេងប៉ាន់ស្មាន">
+                                        <i data-lucide="clock" class="w-2.5 h-2.5 text-cyan-400"></i>
+                                        <span class="speech-dur">${formatAudioTime(estimateAudioDurationSeconds(art))}</span>
+                                    </span>
                                 </button>
                                 ${art.has_video ? `
                                     <button 
@@ -2557,9 +2570,11 @@ function filterAndRenderArticles() {
                 updateSpeedUI();
             }
             if (typeof updateModalSpeechUI === 'function') {
-                if (currentAudioIndex === index && window.newsAudioPlayer && !window.newsAudioPlayer.paused) {
+                if (currentAudioIndex === index && isAudioPreparing) {
+                    updateModalSpeechUI('loading', art);
+                } else if (currentAudioIndex === index && window.newsAudioPlayer && !window.newsAudioPlayer.paused) {
                     updateModalSpeechUI('playing', art);
-                } else if (currentAudioIndex === index && window.newsAudioPlayer && window.newsAudioPlayer.paused) {
+                } else if (currentAudioIndex === index && window.newsAudioPlayer && window.newsAudioPlayer.paused && window.newsAudioPlayer.src) {
                     updateModalSpeechUI('paused', art);
                 } else {
                     updateModalSpeechUI('idle', art);
@@ -3343,10 +3358,18 @@ function filterAndRenderArticles() {
             return `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
         }
 
+        function estimateAudioDurationSeconds(art, speed = currentAudioSpeed) {
+            if (!art) return 0;
+            const textLen = ((art.title_kh || '') + ' ' + (art.summary_kh || '')).trim().length;
+            const baseSec = Math.max(8, Math.round(textLen / 7.3));
+            return Math.max(6, Math.round(baseSec / (speed || 1.0)));
+        }
+
         function toggleArticleAudio(index, triggerBtn) {
             const art = (typeof index === 'object' && index !== null) ? index : (allArticles[index] || currentModalArt);
             if (!art) return;
             if (currentAudioArticle && (currentAudioArticle === art || getArtKey(currentAudioArticle) === getArtKey(art))) {
+                if (isAudioPreparing) return;
                 if (window.newsAudioPlayer.paused) {
                     resumeAudio();
                 } else {
@@ -3358,64 +3381,108 @@ function filterAndRenderArticles() {
         }
 
         let activeAudioSeq = 0;
+        let isAudioPreparing = false;
+        const SILENT_UNLOCK_WAV = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
 
-        function playArticleAudio(index, triggerBtn, retryAttempt = 0) {
+        async function playArticleAudio(index, triggerBtn, retryAttempt = 0) {
             const art = (typeof index === 'object' && index !== null) ? index : (allArticles[index] || (heroArticlesList && heroArticlesList[index]) || currentModalArt);
             if (!art) return;
 
             stopAudio(false);
             const audioSeq = ++activeAudioSeq;
+            isAudioPreparing = true;
             currentAudioIndex = index;
             currentAudioArticle = art;
 
-            // UI: Update Trigger Button to Loading
+            // Unlock HTMLAudioElement synchronously inside click gesture for iOS Safari / Mobile Chrome
+            try {
+                window.newsAudioPlayer.src = SILENT_UNLOCK_WAV;
+                const p = window.newsAudioPlayer.play();
+                if (p && p.catch) p.catch(() => {});
+            } catch (e) {}
+
+            // UI: Update Card, Hero, Modal & Dock immediately to "កំពុងទាញយក..." + estimated duration
             updateAllSpeechButtonsState('loading', index);
             updateModalSpeechUI('loading', art);
             updateDockSpeechUI('loading', art);
 
-            const linkParam = encodeURIComponent(art.link || '');
-            const titleParam = encodeURIComponent(art.title_en || art.title_kh || '');
+            const estTotal = estimateAudioDurationSeconds(art, 1.0);
+            const dockTotalEl = document.getElementById('dock-total-time');
+            const modalTimeEl = document.getElementById('modal-speech-time');
+            if (dockTotalEl && estTotal > 0) dockTotalEl.textContent = '~' + formatAudioTime(estTotal);
+            if (modalTimeEl && estTotal > 0) modalTimeEl.textContent = `00:00 / ~${formatAudioTime(estTotal)}`;
+
             const voiceParam = retryAttempt > 0 ? 'sreymom' : currentAudioVoice;
-            const audioUrl = `/api/news-speech?link=${linkParam}&title=${titleParam}&voice=${voiceParam}`;
 
-            window.newsAudioPlayer.src = audioUrl;
-            window.newsAudioPlayer.playbackRate = currentAudioSpeed;
-
-            window.newsAudioPlayer.play()
-                .then(() => {
-                    if (audioSeq !== activeAudioSeq) return;
-                    if (window.newsAudioPlayer) {
-                        window.newsAudioPlayer.playbackRate = currentAudioSpeed;
-                    }
-                    if ('speechSynthesis' in window) {
-                        window.speechSynthesis.cancel();
-                    }
-                    updateAllSpeechButtonsState('playing', index);
-                    updateModalSpeechUI('playing', art);
-                    updateDockSpeechUI('playing', art);
-                    setupMediaSession(art);
-                    const topIndicator = document.getElementById('top-active-audio-indicator');
-                    const topTitle = document.getElementById('top-audio-title');
-                    if (topIndicator) topIndicator.classList.remove('hidden');
-                    if (topTitle) topTitle.textContent = art.title_kh || art.title_en;
-                })
-                .catch(err => {
-                    if (audioSeq !== activeAudioSeq) return;
-                    // Ignore intentional abort when user clicked Stop or switched to another article
-                    if (err && err.name === 'AbortError') return;
-                    console.warn('[!] Audio play error:', err);
-                    if (retryAttempt === 0) {
-                        // Retry once with alternate Khmer server voice before giving up
-                        playArticleAudio(index, triggerBtn, 1);
-                        return;
-                    }
-                    updateAllSpeechButtonsState('idle', index);
-                    updateModalSpeechUI('idle', art);
-                    // Only use browser SpeechSynthesis if a REAL Khmer voice exists (never speak English!)
-                    if ('speechSynthesis' in window) {
-                        tryBrowserSpeechSynthesis(art);
-                    }
+            try {
+                const prepResp = await fetch('/api/news-speech/prepare', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        link: art.link || '',
+                        title: art.title_en || art.title_kh || '',
+                        title_kh: art.title_kh || '',
+                        summary_kh: art.summary_kh || '',
+                        source: art.source || '',
+                        voice: voiceParam
+                    })
                 });
+
+                if (audioSeq !== activeAudioSeq) return;
+
+                if (!prepResp.ok) {
+                    throw new Error(`HTTP ${prepResp.status}`);
+                }
+                const prepData = await prepResp.json();
+                if (audioSeq !== activeAudioSeq) return;
+                if (!prepData || prepData.status !== 'success' || !prepData.audio_url) {
+                    throw new Error(prepData?.message || 'Audio preparation failed');
+                }
+
+                isAudioPreparing = false;
+                if (prepData.duration_seconds) {
+                    if (dockTotalEl) dockTotalEl.textContent = formatAudioTime(prepData.duration_seconds);
+                    if (modalTimeEl) modalTimeEl.textContent = `00:00 / ${formatAudioTime(prepData.duration_seconds)}`;
+                }
+
+                window.newsAudioPlayer.src = prepData.audio_url;
+                window.newsAudioPlayer.playbackRate = currentAudioSpeed;
+
+                await window.newsAudioPlayer.play();
+                if (audioSeq !== activeAudioSeq) return;
+                if (window.newsAudioPlayer) {
+                    window.newsAudioPlayer.playbackRate = currentAudioSpeed;
+                }
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                }
+                updateAllSpeechButtonsState('playing', index);
+                updateModalSpeechUI('playing', art);
+                updateDockSpeechUI('playing', art);
+                setupMediaSession(art);
+                const topIndicator = document.getElementById('top-active-audio-indicator');
+                const topTitle = document.getElementById('top-audio-title');
+                if (topIndicator) topIndicator.classList.remove('hidden');
+                if (topTitle) topTitle.textContent = art.title_kh || art.title_en;
+            } catch (err) {
+                if (audioSeq !== activeAudioSeq) return;
+                if (err && err.name === 'AbortError') {
+                    isAudioPreparing = false;
+                    return;
+                }
+                console.warn('[!] Audio prepare/play error:', err);
+                if (retryAttempt === 0) {
+                    playArticleAudio(index, triggerBtn, 1);
+                    return;
+                }
+                isAudioPreparing = false;
+                updateAllSpeechButtonsState('idle', index);
+                updateModalSpeechUI('idle', art);
+                updateDockSpeechUI('paused', art);
+                if ('speechSynthesis' in window) {
+                    tryBrowserSpeechSynthesis(art);
+                }
+            }
         }
 
         function resumeAudio() {
@@ -3453,6 +3520,7 @@ function filterAndRenderArticles() {
 
         function stopAudio(hideDock = true) {
             activeAudioSeq++;
+            isAudioPreparing = false;
             if (window.newsAudioPlayer) {
                 window.newsAudioPlayer.pause();
                 window.newsAudioPlayer.currentTime = 0;
@@ -3541,22 +3609,32 @@ function filterAndRenderArticles() {
         // Synchronize all card buttons, hero buttons & modal buttons
         function updateAllSpeechButtonsState(state, activeIdx) {
             document.querySelectorAll('.news-speech-btn').forEach(btn => {
-                const icon = btn.querySelector('.speech-icon') || btn.querySelector('i');
+                const iconSlot = btn.querySelector('.speech-icon-slot');
                 const label = btn.querySelector('.speech-label') || btn.querySelector('span');
-                const isThisBtn = btn.id === `speech-btn-${activeIdx}` || btn.id === `hero-speech-btn-${activeIdx}`;
+                const btnArtIdx = btn.getAttribute('data-art-idx');
+                const isHero = btn.id.startsWith('hero-');
+                const isThisBtn = (activeIdx >= 0) && (
+                    btn.id === `speech-btn-${activeIdx}` ||
+                    btn.id === `hero-speech-btn-${activeIdx}` ||
+                    (btnArtIdx !== null && String(btnArtIdx) === String(activeIdx))
+                );
 
                 if (isThisBtn && state === 'loading') {
-                    btn.className = btn.className.replace(/bg-cyan-\d+/g, 'bg-amber-600').replace(/text-cyan-\d+/g, 'text-white');
-                    if (label) label.textContent = 'កំពុងផ្ទុក...';
+                    btn.className = btn.className.replace(/bg-cyan-\d+(\/\d+)?|bg-emerald-\d+/g, 'bg-amber-600').replace(/text-cyan-\d+/g, 'text-white');
+                    if (iconSlot) iconSlot.innerHTML = `<i data-lucide="loader-2" class="${isHero ? 'w-4 h-4' : 'w-3.5 h-3.5'} text-white animate-spin"></i>`;
+                    if (label) label.textContent = 'កំពុងទាញយក...';
                 } else if (isThisBtn && state === 'playing') {
-                    btn.className = btn.className.replace(/bg-cyan-950\/70|bg-cyan-600\/90|bg-amber-600/g, 'bg-emerald-600').replace(/text-cyan-300|text-cyan-200/g, 'text-white');
-                    if (label) label.textContent = '⏸️ កំពុងចាក់...';
+                    btn.className = btn.className.replace(/bg-cyan-950\/70|bg-cyan-600\/90|bg-amber-600|bg-cyan-700/g, 'bg-emerald-600').replace(/text-cyan-300|text-cyan-200/g, 'text-white');
+                    if (iconSlot) iconSlot.innerHTML = `<i data-lucide="pause" class="${isHero ? 'w-4 h-4' : 'w-3.5 h-3.5'} text-white"></i>`;
+                    if (label) label.textContent = 'កំពុងចាក់...';
                 } else if (isThisBtn && state === 'paused') {
                     btn.className = btn.className.replace(/bg-emerald-600|bg-amber-600/g, 'bg-cyan-700').replace(/text-cyan-300/g, 'text-white');
-                    if (label) label.textContent = '▶️ បន្តស្តាប់';
+                    if (iconSlot) iconSlot.innerHTML = `<i data-lucide="play" class="${isHero ? 'w-4 h-4' : 'w-3.5 h-3.5'} text-white"></i>`;
+                    if (label) label.textContent = 'បន្តស្តាប់';
                 } else {
-                    btn.className = btn.className.replace(/bg-emerald-600|bg-amber-600|bg-cyan-700/g, btn.id.startsWith('hero-') ? 'bg-cyan-600/90' : 'bg-cyan-950/70')
-                                                 .replace(/text-white/g, btn.id.startsWith('hero-') ? 'text-white' : 'text-cyan-300');
+                    btn.className = btn.className.replace(/bg-emerald-600|bg-amber-600|bg-cyan-700/g, isHero ? 'bg-cyan-600/90' : 'bg-cyan-950/70')
+                                                 .replace(/text-white/g, isHero ? 'text-white' : 'text-cyan-300');
+                    if (iconSlot) iconSlot.innerHTML = `<i data-lucide="volume-2" class="${isHero ? 'w-4 h-4 text-cyan-200' : 'w-3.5 h-3.5 text-cyan-400'}"></i>`;
                     if (label) label.textContent = 'រាយការណ៍ព័ត៌មាន';
                 }
             });
@@ -3565,41 +3643,50 @@ function filterAndRenderArticles() {
 
         function updateModalSpeechUI(state, art) {
             const btn = document.getElementById('modal-speech-toggle-btn');
-            const icon = document.getElementById('modal-speech-icon');
             const status = document.getElementById('modal-speech-status');
             const subtitle = document.getElementById('modal-speech-subtitle');
+            const modalTimeEl = document.getElementById('modal-speech-time');
             if (!btn) return;
 
             if (state === 'playing') {
                 btn.className = "w-10 h-10 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 flex items-center justify-center transition shadow-md shadow-emerald-950/60 cursor-pointer shrink-0";
-                if (icon) icon.setAttribute('data-lucide', 'pause');
+                btn.innerHTML = '<i data-lucide="pause" class="w-5 h-5 fill-current"></i>';
                 if (status) {
                     status.textContent = 'កំពុងចាក់សម្លេង...';
                     status.className = "text-[10px] text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded-full border border-emerald-500/40 font-semibold animate-pulse";
                 }
                 if (subtitle && art) subtitle.textContent = art.title_kh || art.title_en;
             } else if (state === 'loading') {
-                btn.className = "w-10 h-10 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center transition shadow-md cursor-pointer shrink-0 animate-pulse";
-                if (icon) icon.setAttribute('data-lucide', 'loader-2');
+                btn.className = "w-10 h-10 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center transition shadow-md cursor-pointer shrink-0";
+                btn.innerHTML = '<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i>';
                 if (status) {
-                    status.textContent = 'កំពុងរៀបចំសម្លេង...';
-                    status.className = "text-[10px] text-amber-300 bg-amber-950/80 px-2 py-0.5 rounded-full border border-amber-500/40 font-medium";
+                    status.textContent = '⏳ កំពុងទាញយក...';
+                    status.className = "text-[10px] text-amber-300 bg-amber-950/80 px-2 py-0.5 rounded-full border border-amber-500/40 font-bold animate-pulse";
+                }
+                if (subtitle) subtitle.textContent = 'កំពុងទាញយកសំឡេងរាយការណ៍ពេញលេញ... សូមរង់ចាំបន្តិច!';
+                if (modalTimeEl && art) {
+                    const est = estimateAudioDurationSeconds(art, 1.0);
+                    modalTimeEl.textContent = `00:00 / ~${formatAudioTime(est)}`;
                 }
             } else if (state === 'paused') {
                 btn.className = "w-10 h-10 rounded-full bg-cyan-600 hover:bg-cyan-500 text-white flex items-center justify-center transition shadow-md cursor-pointer shrink-0";
-                if (icon) icon.setAttribute('data-lucide', 'play');
+                btn.innerHTML = '<i data-lucide="play" class="w-5 h-5 fill-current ml-0.5"></i>';
                 if (status) {
                     status.textContent = 'ផ្អាកបណ្តោះអាសន្ន';
                     status.className = "text-[10px] text-cyan-300 bg-cyan-950/80 px-2 py-0.5 rounded-full border border-cyan-500/40 font-medium";
                 }
             } else {
                 btn.className = "w-10 h-10 rounded-full bg-cyan-600 hover:bg-cyan-500 text-white flex items-center justify-center transition shadow-md cursor-pointer shrink-0";
-                if (icon) icon.setAttribute('data-lucide', 'play');
+                btn.innerHTML = '<i data-lucide="play" class="w-5 h-5 fill-current ml-0.5"></i>';
                 if (status) {
                     status.textContent = 'ត្រៀមរួចរាល់';
                     status.className = "text-[10px] text-slate-400 bg-slate-800/80 px-2 py-0.5 rounded-full border border-slate-700/60 font-medium";
                 }
                 if (subtitle) subtitle.textContent = 'ចុចប៊ូតុង Play ដើម្បីស្តាប់សំឡេងអានព័ត៌មានលម្អិត';
+                if (modalTimeEl && art) {
+                    const est = estimateAudioDurationSeconds(art, 1.0);
+                    modalTimeEl.textContent = `00:00 / ~${formatAudioTime(est)}`;
+                }
             }
             if (window.lucide) lucide.createIcons();
         }
@@ -3613,8 +3700,8 @@ function filterAndRenderArticles() {
             const source = document.getElementById('dock-audio-source');
             const title = document.getElementById('dock-audio-title');
             const wave = document.getElementById('dock-wave-indicator');
-            const playIcon = document.getElementById('dock-play-pause-icon');
             const playBtn = document.getElementById('dock-play-pause-btn');
+            const statusBadge = document.getElementById('dock-status-badge');
 
             if (art) {
                 if (img) img.src = art.image || FALLBACK_NEWS_SVG;
@@ -3622,14 +3709,31 @@ function filterAndRenderArticles() {
                 if (title) title.textContent = art.title_kh || art.title_en;
             }
 
-            if (state === 'playing') {
+            if (state === 'loading') {
+                if (wave) wave.classList.add('hidden');
+                if (statusBadge) {
+                    statusBadge.textContent = '⏳ កំពុងទាញយក...';
+                    statusBadge.className = "text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 animate-pulse";
+                    statusBadge.classList.remove('hidden');
+                }
+                if (playBtn) {
+                    playBtn.className = "w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center transition shadow-lg shadow-amber-500/30 cursor-pointer shrink-0";
+                    playBtn.innerHTML = '<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i>';
+                }
+            } else if (state === 'playing') {
                 if (wave) wave.classList.remove('hidden');
-                if (playIcon) playIcon.setAttribute('data-lucide', 'pause');
-                if (playBtn) playBtn.className = "w-10 h-10 rounded-full bg-emerald-400 hover:bg-emerald-300 text-slate-950 flex items-center justify-center transition shadow-lg shadow-emerald-500/30 cursor-pointer";
+                if (statusBadge) statusBadge.classList.add('hidden');
+                if (playBtn) {
+                    playBtn.className = "w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-emerald-400 hover:bg-emerald-300 text-slate-950 flex items-center justify-center transition shadow-lg shadow-emerald-500/30 cursor-pointer shrink-0";
+                    playBtn.innerHTML = '<i data-lucide="pause" class="w-5 h-5 fill-current"></i>';
+                }
             } else if (state === 'paused') {
                 if (wave) wave.classList.add('hidden');
-                if (playIcon) playIcon.setAttribute('data-lucide', 'play');
-                if (playBtn) playBtn.className = "w-10 h-10 rounded-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 flex items-center justify-center transition shadow-lg shadow-cyan-500/30 cursor-pointer";
+                if (statusBadge) statusBadge.classList.add('hidden');
+                if (playBtn) {
+                    playBtn.className = "w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 flex items-center justify-center transition shadow-lg shadow-cyan-500/30 cursor-pointer shrink-0";
+                    playBtn.innerHTML = '<i data-lucide="play" class="w-5 h-5 fill-current ml-0.5"></i>';
+                }
             }
             if (window.lucide) lucide.createIcons();
         }
@@ -3732,27 +3836,50 @@ function filterAndRenderArticles() {
                 const text = `${art.title_kh || ''}។ ${art.summary_kh || ''}`.trim();
                 if (!text) return;
 
-                const utter = new SpeechSynthesisUtterance(text);
-                utter.lang = 'km-KH';
-                utter.rate = currentAudioSpeed;
+                // Split into sentences <= 180 chars so browser SpeechSynthesis never truncates after the Title
+                const rawParts = text.split(/(?<=[។!?])\s*|\n+/).map(s => s.trim()).filter(Boolean);
+                const chunks = [];
+                let buf = '';
+                for (const p of rawParts) {
+                    if ((buf + ' ' + p).trim().length <= 180) {
+                        buf = (buf + ' ' + p).trim();
+                    } else {
+                        if (buf) chunks.push(buf);
+                        buf = p;
+                    }
+                }
+                if (buf) chunks.push(buf);
+
                 const isMaleTarget = currentAudioVoice === 'piseth';
                 const matched = khmerVoices.find(v => {
                     const n = v.name.toLowerCase();
                     return isMaleTarget ? (n.includes('male') || n.includes('piseth')) : (n.includes('female') || n.includes('srey'));
                 });
-                utter.voice = matched || khmerVoices[0];
 
-                utter.onstart = () => {
-                    updateAllSpeechButtonsState('playing', currentAudioIndex);
-                    updateModalSpeechUI('playing', art);
-                    updateDockSpeechUI('playing', art);
+                let idx = 0;
+                const speakNext = () => {
+                    if (idx >= chunks.length) {
+                        updateAllSpeechButtonsState('idle', -1);
+                        updateModalSpeechUI('idle', art);
+                        updateDockSpeechUI('paused', art);
+                        return;
+                    }
+                    const utter = new SpeechSynthesisUtterance(chunks[idx++]);
+                    utter.lang = 'km-KH';
+                    utter.rate = currentAudioSpeed;
+                    utter.voice = matched || khmerVoices[0];
+                    if (idx === 1) {
+                        utter.onstart = () => {
+                            updateAllSpeechButtonsState('playing', currentAudioIndex);
+                            updateModalSpeechUI('playing', art);
+                            updateDockSpeechUI('playing', art);
+                        };
+                    }
+                    utter.onend = speakNext;
+                    utter.onerror = speakNext;
+                    window.speechSynthesis.speak(utter);
                 };
-                utter.onend = () => {
-                    updateAllSpeechButtonsState('idle', -1);
-                    updateModalSpeechUI('idle', art);
-                    updateDockSpeechUI('paused', art);
-                };
-                window.speechSynthesis.speak(utter);
+                speakNext();
             } catch (e) {
                 console.error(e);
             }
@@ -5376,6 +5503,7 @@ function filterAndRenderArticles() {
                             <i data-lucide="volume-2" class="w-3 h-3 text-cyan-400"></i>
                             <span class="hidden xs:inline">រាយការណ៍</span>
                         </span>
+                        <span id="dock-status-badge" class="hidden text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 animate-pulse">កំពុងទាញយក...</span>
                         <span id="dock-audio-source" class="text-[10px] text-slate-400 truncate hidden sm:inline"></span>
                     </div>
                     <h4 id="dock-audio-title" class="text-xs sm:text-sm font-bold text-white truncate hover:text-cyan-300 transition cursor-pointer" onclick="openCurrentAudioModal()" title="ចុចដើម្បីមើលព័ត៌មានពិស្តារ"></h4>
@@ -5412,7 +5540,10 @@ function filterAndRenderArticles() {
                     <div id="dock-progress-bar" class="h-full bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full w-0 transition-all duration-100"></div>
                 </div>
             </div>
-            <span id="dock-total-time" class="text-[10px] font-mono text-slate-400 w-9">00:00</span>
+            <span class="inline-flex items-center space-x-1 text-[10px] font-mono text-cyan-300 shrink-0" title="រយៈពេលសរុប (Duration)">
+                <i data-lucide="clock" class="w-3 h-3 text-cyan-400"></i>
+                <span id="dock-total-time" class="w-10">00:00</span>
+            </span>
         </div>
     </div>
 

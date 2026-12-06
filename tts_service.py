@@ -194,6 +194,37 @@ def chunk_khmer_text(text: str, target_size: int = 450) -> list:
     return chunks
 
 
+def prune_audio_cache(max_mb: float = 60.0):
+    """Keeps .audio_cache bounded so Render Free Tier ephemeral disk never overflows."""
+    try:
+        files = []
+        total_bytes = 0
+        for fname in os.listdir(AUDIO_CACHE_DIR):
+            if not fname.endswith(".mp3"):
+                continue
+            fpath = os.path.join(AUDIO_CACHE_DIR, fname)
+            try:
+                st = os.stat(fpath)
+                total_bytes += st.st_size
+                files.append((st.st_mtime, st.st_size, fpath))
+            except Exception:
+                pass
+        limit_bytes = int(max_mb * 1024 * 1024)
+        if total_bytes <= limit_bytes:
+            return
+        files.sort(key=lambda x: x[0])  # oldest first
+        for _, fsize, fpath in files:
+            if total_bytes <= limit_bytes:
+                break
+            try:
+                os.remove(fpath)
+                total_bytes -= fsize
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+
 def _generate_edge_neural_tts(chunks: list, voice_id: str, output_path: str, rate: str = "-3%") -> bool:
     """Generates MP3 using Microsoft Edge Deep Neural Khmer Voice with bounded timeout & strict completeness."""
     try:
@@ -205,7 +236,7 @@ def _generate_edge_neural_tts(chunks: list, voice_id: str, output_path: str, rat
                     tmp_chunk = f"{output_path}.chk_{idx}_{attempt}.tmp"
                     try:
                         comm = edge_tts.Communicate(chunk_text, voice_id, rate=rate, pitch="+0Hz")
-                        await asyncio.wait_for(comm.save(tmp_chunk), timeout=12.0)
+                        await asyncio.wait_for(comm.save(tmp_chunk), timeout=30.0)
                         data = b""
                         if os.path.exists(tmp_chunk):
                             with open(tmp_chunk, "rb") as f:
@@ -223,11 +254,11 @@ def _generate_edge_neural_tts(chunks: list, voice_id: str, output_path: str, rat
                         except Exception:
                             pass
                         if attempt == 0:
-                            await asyncio.sleep(0.25)
+                            await asyncio.sleep(0.5)
                 return idx, b""
 
         async def _run():
-            sem = asyncio.Semaphore(4)
+            sem = asyncio.Semaphore(3)
             tasks = [_gen_chunk(sem, c, i) for i, c in enumerate(chunks)]
             results = await asyncio.gather(*tasks, return_exceptions=True)
             valid = []
@@ -244,6 +275,7 @@ def _generate_edge_neural_tts(chunks: list, voice_id: str, output_path: str, rat
                 with open(tmp_out, "wb") as f:
                     f.write(combined_mp3)
                 os.replace(tmp_out, output_path)
+                prune_audio_cache(60.0)
                 return True
             return False
 
@@ -259,7 +291,7 @@ def _generate_edge_neural_tts(chunks: list, voice_id: str, output_path: str, rat
 
 
 def _generate_google_tts_fallback(text_or_chunks, output_path: str) -> bool:
-    """Reliable full-text Google Translate Khmer TTS (tl=km) fallback without truncating sentences."""
+    """Reliable full-text Google Translate Khmer TTS (tl=km) fallback; strictly requires ALL chunks."""
     try:
         full_text = " ".join(text_or_chunks) if isinstance(text_or_chunks, list) else str(text_or_chunks)
         # Google Translate TTS accepts ~180 chars per request safely; split cleanly at <= 155 chars
@@ -273,27 +305,40 @@ def _generate_google_tts_fallback(text_or_chunks, output_path: str) -> bool:
 
         def fetch_chunk(item):
             idx, c_text = item
-            try:
-                q = urllib.parse.quote(c_text[:175])
-                url = f"https://translate.google.com/translate_tts?ie=UTF-8&tl=km&client=tw-ob&q={q}"
-                req = urllib.request.Request(url, headers=headers)
-                with urllib.request.urlopen(req, timeout=8) as resp:
-                    data = resp.read()
-                    return idx, data if len(data) > 300 else b""
-            except Exception:
-                return idx, b""
+            import time as _t
+            for attempt in range(2):
+                try:
+                    if attempt > 0:
+                        _t.sleep(0.4)
+                    q = urllib.parse.quote(c_text[:175])
+                    url = f"https://translate.google.com/translate_tts?ie=UTF-8&tl=km&client=tw-ob&q={q}"
+                    req = urllib.request.Request(url, headers=headers)
+                    with urllib.request.urlopen(req, timeout=10) as resp:
+                        data = resp.read()
+                        if len(data) > 300:
+                            return idx, data
+                except Exception:
+                    pass
+            return idx, b""
 
         indexed = list(enumerate(g_chunks))
-        with concurrent.futures.ThreadPoolExecutor(max_workers=min(len(indexed), 4) or 1) as pool:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
             results = list(pool.map(fetch_chunk, indexed))
 
-        results.sort(key=lambda x: x[0])
-        combined_mp3 = b"".join(r[1] for r in results if r[1])
+        valid = [r for r in results if r and r[1]]
+        # Strictly require ALL chunks so Google rate-limiting never leaves a Title-only MP3!
+        if len(valid) != len(g_chunks):
+            logger.warning(f"[TTS] Google fallback incomplete: {len(valid)}/{len(g_chunks)} chunks succeeded; refusing partial MP3.")
+            return False
+
+        valid.sort(key=lambda x: x[0])
+        combined_mp3 = b"".join(r[1] for r in valid)
         if len(combined_mp3) > 1000:
             tmp = output_path + ".tmp"
             with open(tmp, "wb") as f:
                 f.write(combined_mp3)
             os.replace(tmp, output_path)
+            prune_audio_cache(60.0)
             return True
     except Exception as e:
         logger.error(f"[TTS] Google fallback failed: {e}")
@@ -303,10 +348,10 @@ def _generate_google_tts_fallback(text_or_chunks, output_path: str) -> bool:
 def generate_khmer_audio(text: str, cache_key: str = "", voice: str = "piseth", rate: str = "-3%") -> str:
     """
     Generates natural Khmer news speech audio using Microsoft Azure Deep Neural voices
-    (Piseth or Sreymom) with guaranteed full-text Google Khmer TTS fallback so the client
-    never falls back to English browser speech synthesis.
+    (Piseth or Sreymom) with strict full-text Google Khmer TTS fallback.
+    Uses 900-char chunks in parallel so full 3-section reports generate rapidly and completely.
     """
-    chunks = chunk_khmer_text(text, target_size=380)
+    chunks = chunk_khmer_text(text, target_size=900)
     if not chunks:
         return ""
 
@@ -318,7 +363,7 @@ def generate_khmer_audio(text: str, cache_key: str = "", voice: str = "piseth", 
         voice_id = VOICES["piseth"]
         voice_tag = "piseth"
 
-    key = f"v3_full_{voice_tag}_{cache_key or ' '.join(chunks)}_{rate}"
+    key = f"v4_full_{voice_tag}_{cache_key or ' '.join(chunks)}_{rate}"
     url_hash = hashlib.md5(key.encode("utf-8")).hexdigest()
     output_path = os.path.join(AUDIO_CACHE_DIR, f"{voice_tag}_{url_hash}.mp3")
 
@@ -330,7 +375,7 @@ def generate_khmer_audio(text: str, cache_key: str = "", voice: str = "piseth", 
     if success and os.path.exists(output_path) and os.path.getsize(output_path) > 2000:
         return output_path
 
-    # 2. Guaranteed Khmer Fallback (Google Translate tl=km) for BOTH voices so HTTP 500 never triggers English browser TTS
+    # 2. Strict full-text Khmer Fallback (Google Translate tl=km)
     fallback_success = _generate_google_tts_fallback(chunks, output_path)
     if fallback_success and os.path.exists(output_path) and os.path.getsize(output_path) > 1000:
         return output_path
@@ -338,11 +383,8 @@ def generate_khmer_audio(text: str, cache_key: str = "", voice: str = "piseth", 
     return ""
 
 
-def get_article_audio_path(article: dict, voice: str = "piseth") -> str:
-    """
-    Constructs a pure-Khmer, broadcast-quality comprehensive in-depth news report script
-    and returns its cached MP3 path. Reads the full in-depth article report without truncating.
-    """
+def build_article_speech_script(article: dict) -> str:
+    """Constructs full pure-Khmer broadcast script for an article without truncating."""
     if not article:
         return ""
 
@@ -356,7 +398,6 @@ def get_article_audio_path(article: dict, voice: str = "piseth") -> str:
     if not clean_summary and clean_title_km:
         clean_summary = clean_title_km
 
-    # Use full in-depth text without artificial truncation (never condense to 420 chars)
     if clean_title_km and clean_title_km[:35] not in clean_summary[:250]:
         if clean_summary.startswith("យោងតាមសេចក្តីរាយការណ៍") or clean_summary.startswith("សេចក្តីរាយការណ៍"):
             script = clean_summary
@@ -368,8 +409,18 @@ def get_article_audio_path(article: dict, voice: str = "piseth") -> str:
     if not script or not has_khmer_chars(script):
         script = f"ព័ត៌មានទាន់ហេតុការណ៍ពី {source_km}។"
 
-    # Unique cache key incorporating article link and full script hash
+    return script
+
+
+def get_article_audio_path(article: dict, voice: str = "piseth") -> str:
+    """
+    Returns cached MP3 path for the full in-depth Khmer news report script.
+    """
+    script = build_article_speech_script(article)
+    if not script:
+        return ""
+
     script_hash = hashlib.md5(script.encode("utf-8")).hexdigest()[:12]
     link_or_title = (article.get("link") or article.get("title_en") or "")
-    cache_id = f"v3_full_{link_or_title}_{script_hash}"
+    cache_id = f"v4_full_{link_or_title}_{script_hash}"
     return generate_khmer_audio(script, cache_key=cache_id, voice=voice, rate="-3%")

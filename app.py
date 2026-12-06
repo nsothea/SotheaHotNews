@@ -1128,42 +1128,48 @@ def translate_to_khmer(text: str) -> str:
 
 def generate_khmer_summary(title_en: str, source: str, category_key: str, article_text: str = "", description: str = "", article_url: str = "") -> str:
     """
-    Generates an authentic, in-depth journalistic report in Khmer derived strictly
-    from the original news source's content (article_text or RSS description).
-    100% faithful to the publisher's actual reporting.
+    Generates a 3-Tier authentic journalistic report in Khmer derived strictly
+    from the original news source's content (article_text or RSS/meta description).
+    100% faithful to the publisher's actual reporting. Zero legal/paywall boilerplate.
     """
+    from media_extractor import _is_clean_text, extract_real_article_media
+
     cache_key = f"{title_en}|{category_key}"
     if cache_key in SUMMARY_CACHE and SUMMARY_CACHE[cache_key]:
-        return SUMMARY_CACHE[cache_key]
+        cached_val = SUMMARY_CACHE[cache_key]
+        if not any(bad in cached_val for bad in ['អណ្តូងរ៉ែ', 'ជីកយករ៉ែទិន្នន័យ', 'លុបមាតិកាដោយប្រើមធ្យោបាយស្វ័យប្រវត្តិ', 'ផ្តល់អាជ្ញាប័ណ្ណសិទ្ធិ']):
+            return cached_val
 
     kh_title = translate_to_khmer(title_en)
     
-    # 1. Clean description
+    # 1. Clean description (skip Google News HTML anchor repeats of title)
     clean_desc = ""
     if description:
-        clean_desc = re.sub(r'<[^>]+>', ' ', description).strip()
-        clean_desc = re.sub(r'\s+', ' ', clean_desc)
-        if any(bad in clean_desc.lower() for bad in ['please enable js', 'javascript is disabled', 'subscribe to read']):
-            clean_desc = ""
+        d_txt = re.sub(r'<[^>]+>', ' ', description).strip()
+        d_txt = re.sub(r'\s+', ' ', d_txt)
+        t_clean = re.sub(r'\s+', ' ', (title_en or '')).strip().lower()
+        if _is_clean_text(d_txt) and t_clean not in d_txt.lower()[:len(t_clean)+5]:
+            clean_desc = d_txt
 
     # 2. Extract substantive paragraphs from article_text if available
     body_paras = []
     if article_text:
         for p in article_text.split("\n\n"):
             p_clean = p.strip()
-            if len(p_clean) > 40 and not any(bad in p_clean.lower() for bad in ['cookie', 'subscribe', 'all rights reserved', 'advertisement', 'newsletter', 'privacy policy', 'to view this video please enable javascript']):
+            if len(p_clean) > 40 and _is_clean_text(p_clean):
                 body_paras.append(p_clean)
 
-    # 3. If neither description nor body_paras is available, try fetching article text directly if URL is provided
-    if not clean_desc and not body_paras and article_url:
+    # 3. If neither description nor body_paras is available, fetch article text + meta description
+    if (not body_paras or not clean_desc) and article_url:
         try:
-            from media_extractor import extract_real_article_media
             media_info = extract_real_article_media(article_url, title_en, category_key)
-            if media_info.get("article_text"):
+            if not body_paras and media_info.get("article_text"):
                 for p in media_info["article_text"].split("\n\n"):
                     p_clean = p.strip()
-                    if len(p_clean) > 40 and not any(bad in p_clean.lower() for bad in ['cookie', 'subscribe', 'all rights reserved', 'advertisement', 'newsletter', 'privacy policy', 'to view this video please enable javascript']):
+                    if len(p_clean) > 40 and _is_clean_text(p_clean):
                         body_paras.append(p_clean)
+            if not clean_desc and media_info.get("description") and _is_clean_text(media_info["description"]):
+                clean_desc = media_info["description"].strip()
         except Exception:
             pass
 
@@ -1172,10 +1178,6 @@ def generate_khmer_summary(title_en: str, source: str, category_key: str, articl
     # TIER 1: When 3 or more substantive paragraphs exist from the original news publisher
     if len(body_paras) >= 3:
         total_p = len(body_paras)
-        # Partition body paragraphs into 3 balanced narrative sections
-        # Part 1: Primary Action / Decrees / Core Event (approx first 1/3)
-        # Part 2: Context / Background / Casualties (approx middle 1/3)
-        # Part 3: Strategic Rationale / Official Quotes / Enforcement & Impact (remaining)
         p_len1 = max(1, total_p // 3)
         p_len2 = max(1, (total_p - p_len1) // 2)
 
@@ -1195,7 +1197,7 @@ def generate_khmer_summary(title_en: str, source: str, category_key: str, articl
         if kh3:
             kh_paras.append(kh3)
 
-    # TIER 2: When only 1 or 2 paragraphs or RSS description exist (Quick Brief)
+    # TIER 2: When only 1 or 2 paragraphs or meta/RSS description exist (Quick Brief)
     elif body_paras or clean_desc:
         brief_en = " ".join(body_paras) if body_paras else clean_desc
         kh_brief = translate_to_khmer(brief_en)
@@ -1262,7 +1264,7 @@ def fetch_category_news(category_key: str, count: int = 12):
                         continue
                         
                     kh_title = translate_to_khmer(title)
-                    kh_summary = generate_khmer_summary(title, source_name, category_key, article_text=media_info.get("article_text", ""), description=desc, article_url=link)
+                    kh_summary = generate_khmer_summary(title, source_name, category_key, article_text=media_info.get("article_text", ""), description=media_info.get("description", "") or desc, article_url=link)
                     is_nuclear = bool(category_key == "nuclear" or any(k in title.lower() for k in ['nuclear', 'atomic', 'radiation', 'uranium', 'plutonium', 'warhead', 'icbm', 'nuke']))
                     
                     video_url = direct_video or ARTICLE_VIDEO_CACHE.get(title.strip().lower(), "")
@@ -1364,7 +1366,7 @@ def fetch_category_news(category_key: str, count: int = 12):
                     if not is_trusted_source(cand["source"], real_link):
                         return None
                     kh_title = translate_to_khmer(cand["title"])
-                    kh_summary = generate_khmer_summary(cand["title"], cand["source"], category_key, article_text=media_info.get("article_text", ""), description=cand.get("description", ""), article_url=real_link)
+                    kh_summary = generate_khmer_summary(cand["title"], cand["source"], category_key, article_text=media_info.get("article_text", ""), description=media_info.get("description", "") or cand.get("description", ""), article_url=real_link)
                     is_nuclear = bool(category_key == "nuclear" or any(k in cand["title"].lower() for k in ['nuclear', 'atomic', 'radiation', 'uranium', 'plutonium', 'warhead', 'icbm', 'nuke']))
                     
                     v_url = media_info.get("video_url") or ARTICLE_VIDEO_CACHE.get(cand["title"].strip().lower(), "")
@@ -1550,7 +1552,11 @@ def _execute_full_news_scrape(target_category: str = "all") -> list:
                 "ការវិវត្តយោធាជើងទឹកដ៏មានឥទ្ធិពល",
                 "នៅលើសមរភូមិជាក់ស្តែង ការប៉ះទង្គិចគ្នា និងការប្រឈមមុខដាក់គ្នាបានបន្តបង្កើតសម្ពាធ",
                 "កំពុងស្ថិតក្រោមការយកចិត្តទុកដាក់ និងតាមដានយ៉ាងដិតដល់",
-                "ត្រូវបានចុះផ្សាយជាផ្លូវការដោយ"
+                "ត្រូវបានចុះផ្សាយជាផ្លូវការដោយ",
+                "អណ្តូងរ៉ែ",
+                "ជីកយករ៉ែទិន្នន័យ",
+                "លុបមាតិកាដោយប្រើមធ្យោបាយស្វ័យប្រវត្តិ",
+                "ផ្តល់អាជ្ញាប័ណ្ណសិទ្ធិ"
             ]
             is_canned = any(phrase in existing_summary for phrase in canned_phrases)
             if len(paras) < 3 or is_canned:
@@ -1559,7 +1565,7 @@ def _execute_full_news_scrape(target_category: str = "all") -> list:
                     al.get("source", "Breaking News Alert"), 
                     cat_key, 
                     article_text=media_info.get("article_text", ""), 
-                    description=al.get("description", ""), 
+                    description=media_info.get("description", "") or al.get("description", ""), 
                     article_url=real_link
                 )
             else:
@@ -1760,14 +1766,8 @@ def image_proxy():
         print(f"[!] Image proxy fallback for {raw_url[:60]}: {e}", file=sys.stderr)
         return Response(FALLBACK_NEWS_SVG, mimetype="image/svg+xml")
 
-@app.route("/api/news-speech", methods=["GET", "POST"])
-def api_news_speech():
-    """Serves high-quality natural Khmer spoken audio for any news report using Microsoft Deep Neural voices."""
-    link = request.values.get("link", "").strip()
-    title = request.values.get("title", "").strip()
-    text = request.values.get("text", "").strip()
-    voice = request.values.get("voice", "piseth").strip().lower()
-    
+def _resolve_speech_article(link: str = "", title: str = "", title_kh: str = "", summary_kh: str = "", source: str = ""):
+    """Finds the best full-text article dict from cache/disk or constructs one from client payload."""
     article = None
     if link or title:
         with _CACHE_LOCK:
@@ -1788,7 +1788,87 @@ def api_news_speech():
                 if title and (a.get("title_en", "").strip().lower() == title.lower() or a.get("title_kh", "").strip() == title):
                     article = a
                     break
-                
+
+    # If client sent a richer/fuller summary_kh (or worker cache didn't have the article yet), prefer it
+    if summary_kh or title_kh:
+        if not article:
+            article = {
+                "link": link,
+                "title_en": title,
+                "title_kh": title_kh or title,
+                "summary_kh": summary_kh,
+                "source": source or "International Media",
+            }
+        elif len(summary_kh.strip()) > len((article.get("summary_kh") or "").strip()):
+            article = dict(article)
+            article["summary_kh"] = summary_kh
+            if title_kh:
+                article["title_kh"] = title_kh
+            if source:
+                article["source"] = source
+    return article
+
+
+@app.route("/api/news-speech/prepare", methods=["POST"])
+def api_news_speech_prepare():
+    """Generates full Khmer report MP3 and returns its playable URL + estimated real duration."""
+    payload = request.get_json(silent=True) or {}
+    link = (payload.get("link") or "").strip()
+    title = (payload.get("title") or "").strip()
+    title_kh = (payload.get("title_kh") or "").strip()
+    summary_kh = (payload.get("summary_kh") or "").strip()
+    source = (payload.get("source") or "").strip()
+    voice = (payload.get("voice") or "piseth").strip().lower()
+
+    article = _resolve_speech_article(link, title, title_kh, summary_kh, source)
+    import tts_service
+    if article:
+        audio_path = tts_service.get_article_audio_path(article, voice=voice)
+    elif summary_kh or title_kh or title:
+        audio_path = tts_service.generate_khmer_audio(summary_kh or title_kh or title, voice=voice)
+    else:
+        return jsonify({"status": "error", "message": "Missing article content"}), 400
+
+    if not audio_path or not os.path.exists(audio_path):
+        return jsonify({"status": "error", "message": "Failed to synthesize Khmer audio"}), 500
+
+    fname = os.path.basename(audio_path)
+    sz = os.path.getsize(audio_path)
+    dur_est = round(sz / 6000.0, 1)
+    return jsonify({
+        "status": "success",
+        "audio_url": f"/api/news-speech/file/{urllib.parse.quote(fname)}",
+        "duration_seconds": dur_est,
+        "size_bytes": sz,
+    })
+
+
+@app.route("/api/news-speech/file/<path:filename>", methods=["GET"])
+def api_news_speech_file(filename: str):
+    """Serves a prepared cached MP3 file safely with HTTP Range support."""
+    import tts_service
+    safe_name = os.path.basename(filename or "")
+    if not safe_name.endswith(".mp3"):
+        return Response("Invalid audio file", status=400)
+    target_path = os.path.join(tts_service.AUDIO_CACHE_DIR, safe_name)
+    if not os.path.exists(target_path):
+        return Response("Audio file not found", status=404)
+    return send_file(target_path, mimetype="audio/mpeg", conditional=True, max_age=86400)
+
+
+@app.route("/api/news-speech", methods=["GET", "POST"])
+def api_news_speech():
+    """Serves high-quality natural Khmer spoken audio for any news report using Microsoft Deep Neural voices."""
+    link = request.values.get("link", "").strip()
+    title = request.values.get("title", "").strip()
+    title_kh = request.values.get("title_kh", "").strip()
+    summary_kh = request.values.get("summary_kh", "").strip()
+    source = request.values.get("source", "").strip()
+    text = request.values.get("text", "").strip()
+    voice = request.values.get("voice", "piseth").strip().lower()
+
+    article = _resolve_speech_article(link, title, title_kh, summary_kh, source)
+
     import tts_service
     if article:
         audio_path = tts_service.get_article_audio_path(article, voice=voice)
@@ -1796,10 +1876,10 @@ def api_news_speech():
         audio_path = tts_service.generate_khmer_audio(text, voice=voice)
     else:
         return Response("Missing article reference or text", status=400)
-        
+
     if not audio_path or not os.path.exists(audio_path):
         return Response("Failed to generate speech audio", status=500)
-        
+
     return send_file(audio_path, mimetype="audio/mpeg", conditional=True, max_age=86400)
 
 @app.route("/", strict_slashes=False)
@@ -2266,9 +2346,9 @@ def continuous_news_updater_worker(interval_seconds: int = 180):
                 finally:
                     with _NEWS_SCRAPE_LOCK:
                         _IS_NEWS_SCRAPING = False
-                # Only pre-warm audio locally; on Render free tier (512MB RAM), skip to avoid OOM kills!
-                if not is_render:
-                    threading.Thread(target=pre_warm_top_articles_audio, kwargs={"limit": 3}, daemon=True, name="AudioPreWarmer").start()
+                # Gentle top-articles audio pre-warming (capped cache keeps Render 512MB RAM safe)
+                prewarm_limit = 2 if is_render else 4
+                threading.Thread(target=pre_warm_top_articles_audio, kwargs={"limit": prewarm_limit}, daemon=True, name="AudioPreWarmer").start()
                 try:
                     alert_watcher.prune_expired_alerts(max_age_days=7)
                 except Exception:

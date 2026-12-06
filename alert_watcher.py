@@ -116,7 +116,11 @@ def load_recent_alerts_from_disk(limit: int = 30) -> List[Dict[str, Any]]:
                                 'ការវិវត្តយោធាជើងទឹកដ៏មានឥទ្ធិពល',
                                 'នៅលើសមរភូមិជាក់ស្តែង ការប៉ះទង្គិចគ្នា និងការប្រឈមមុខដាក់គ្នាបានបន្តបង្កើតសម្ពាធ',
                                 'កំពុងស្ថិតក្រោមការយកចិត្តទុកដាក់ និងតាមដានយ៉ាងដិតដល់',
-                                'ត្រូវបានចុះផ្សាយជាផ្លូវការដោយ'
+                                'ត្រូវបានចុះផ្សាយជាផ្លូវការដោយ',
+                                'អណ្តូងរ៉ែ',
+                                'ជីកយករ៉ែទិន្នន័យ',
+                                'លុបមាតិកាដោយប្រើមធ្យោបាយស្វ័យប្រវត្តិ',
+                                'ផ្តល់អាជ្ញាប័ណ្ណសិទ្ធិ'
                             ]
                             if any(p in summary_kh for p in canned_phrases):
                                 summary_kh = ""
@@ -418,44 +422,50 @@ SUMMARY_CACHE = {}
 def generate_khmer_summary(title_en: str, source: str, category_key: str = "", article_text: str = "", description: str = "", article_url: str = "") -> str:
     """
     Generates a 3-Tier authentic journalistic report in Khmer derived strictly
-    from the original news source's content (article_text or RSS description).
+    from the original news source's content (article_text or RSS/meta description).
     - Tier 1 (>=3 paragraphs): Full 3-part narrative report
     - Tier 2 (1-2 paragraphs or description): Single faithful Quick Brief
     - Tier 3 (no body): Returns empty string (Headline Only)
-    Zero canned filler or boilerplate templates.
+    Zero canned filler or paywall/legal boilerplate.
     """
+    from media_extractor import _is_clean_text, extract_real_article_media
+
     cache_key = f"{title_en}|{category_key}"
     if cache_key in SUMMARY_CACHE and SUMMARY_CACHE[cache_key]:
-        return SUMMARY_CACHE[cache_key]
+        cached_val = SUMMARY_CACHE[cache_key]
+        if not any(bad in cached_val for bad in ['អណ្តូងរ៉ែ', 'ជីកយករ៉ែទិន្នន័យ', 'លុបមាតិកាដោយប្រើមធ្យោបាយស្វ័យប្រវត្តិ', 'ផ្តល់អាជ្ញាប័ណ្ណសិទ្ធិ']):
+            return cached_val
 
     kh_title = translate_to_khmer(title_en)
     
     # 1. Clean description
     clean_desc = ""
     if description:
-        clean_desc = re.sub(r'<[^>]+>', ' ', description).strip()
-        clean_desc = re.sub(r'\s+', ' ', clean_desc)
-        if any(bad in clean_desc.lower() for bad in ['please enable js', 'javascript is disabled', 'subscribe to read']):
-            clean_desc = ""
+        d_txt = re.sub(r'<[^>]+>', ' ', description).strip()
+        d_txt = re.sub(r'\s+', ' ', d_txt)
+        t_clean = re.sub(r'\s+', ' ', (title_en or '')).strip().lower()
+        if _is_clean_text(d_txt) and t_clean not in d_txt.lower()[:len(t_clean)+5]:
+            clean_desc = d_txt
 
     # 2. Extract substantive paragraphs from article_text if available
     body_paras = []
     if article_text:
         for p in article_text.split("\n\n"):
             p_clean = p.strip()
-            if len(p_clean) > 40 and not any(bad in p_clean.lower() for bad in ['cookie', 'subscribe', 'all rights reserved', 'advertisement', 'newsletter', 'privacy policy', 'to view this video please enable javascript']):
+            if len(p_clean) > 40 and _is_clean_text(p_clean):
                 body_paras.append(p_clean)
 
-    # 3. If neither description nor body_paras is available, try fetching article text directly if URL is provided
-    if not clean_desc and not body_paras and article_url:
+    # 3. Fetch article text + meta description if missing
+    if (not body_paras or not clean_desc) and article_url:
         try:
-            from media_extractor import extract_real_article_media
             media_info = extract_real_article_media(article_url, title_en, category_key)
-            if media_info.get("article_text"):
+            if not body_paras and media_info.get("article_text"):
                 for p in media_info["article_text"].split("\n\n"):
                     p_clean = p.strip()
-                    if len(p_clean) > 40 and not any(bad in p_clean.lower() for bad in ['cookie', 'subscribe', 'all rights reserved', 'advertisement', 'newsletter', 'privacy policy', 'to view this video please enable javascript']):
+                    if len(p_clean) > 40 and _is_clean_text(p_clean):
                         body_paras.append(p_clean)
+            if not clean_desc and media_info.get("description") and _is_clean_text(media_info["description"]):
+                clean_desc = media_info["description"].strip()
         except Exception:
             pass
 
@@ -610,6 +620,7 @@ def trigger_alert(item: Dict[str, str], is_test: bool = False):
 
     # Extract authentic media, full article text, byline, and video directly from source first
     article_text = ""
+    meta_desc = ""
     try:
         from media_extractor import extract_real_article_media
         media_info = extract_real_article_media(item.get('link', ''), item.get('title', ''))
@@ -623,6 +634,7 @@ def trigger_alert(item: Dict[str, str], is_test: bool = False):
         item['byline'] = media_info.get('byline', '')
         item['published_time'] = media_info.get('published_time', '')
         article_text = media_info.get('article_text', '')
+        meta_desc = media_info.get('description', '')
     except Exception:
         pass
 
@@ -631,7 +643,7 @@ def trigger_alert(item: Dict[str, str], is_test: bool = False):
         item['source'], 
         category_key="", 
         article_text=article_text,
-        description=item.get('description', ''), 
+        description=meta_desc or item.get('description', ''), 
         article_url=item.get('real_link') or item.get('link', '')
     )
 

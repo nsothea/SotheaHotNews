@@ -92,31 +92,44 @@ CRAWLER_HEADERS = [
     }
 ]
 
+BAD_TEXT_TOKENS = [
+    'cookie', 'subscribe', 'subscription', 'all rights reserved', 'advertisement', 'sign up',
+    'newsletter', 'privacy policy', 'terms of service', 'read more:', 'follow us on',
+    'to view this video please enable javascript', 'to play this audio please enable javascript',
+    'consider upgrading to a web browser', 'supports html5 video',
+    "editor's note: this is a developing story",
+    'data mine', 'scrape the content', 'automated means', 'prior written permission',
+    'prohibited uses include', 'prohibited without', 'rights licensing', 'content packages',
+    'verify access', 'reader mode', 'already a subscriber', 'log in to continue',
+    'create a free account', 'please enable js', 'disable any ad blocker',
+    'you have been blocked', 'access denied'
+]
+
+def _is_clean_text(t: str) -> bool:
+    if not t or len(t.strip()) < 25:
+        return False
+    low = t.lower()
+    return not any(bad in low for bad in BAD_TEXT_TOKENS)
+
 def extract_real_article_media(url: str, title: str = "", category_hint: str = "", force: bool = False) -> dict:
     """
     Decodes Google News redirect if needed, fetches the original article webpage
     using social crawler headers, and extracts authentic og:image, embedded video,
-    full narrative article text, byline, and publication date.
-    Returns: {
-        'real_url': str,
-        'image': str or None,
-        'images': list of str,
-        'has_video': bool,
-        'video_url': str or None,
-        'article_text': str,
-        'byline': str,
-        'published_time': str
-    }
+    full narrative article text, meta description, byline, and publication date.
     """
     if not url:
-        return {'real_url': '', 'image': None, 'images': [], 'has_video': False, 'video_url': None, 'article_text': '', 'byline': '', 'published_time': ''}
+        return {'real_url': '', 'image': None, 'images': [], 'has_video': False, 'video_url': None, 'article_text': '', 'description': '', 'byline': '', 'published_time': ''}
 
     cache_key = url.strip()
     if not force and cache_key in METADATA_CACHE:
         cached = METADATA_CACHE[cache_key]
         img = cached.get('image')
-        # Only use cache if it has article_text and is not a dummy image
-        if img and 'Faaz-missile' not in img and 'twz.com' not in img and cached.get('article_text'):
+        c_txt = cached.get('article_text', '')
+        c_desc = cached.get('description', '')
+        txt_ok = bool(c_txt) and _is_clean_text(c_txt)
+        desc_ok = bool(c_desc) and _is_clean_text(c_desc)
+        # Only use cache if not polluted by paywall/legal boilerplate and has usable text/description
+        if img and 'Faaz-missile' not in img and 'twz.com' not in img and (txt_ok or desc_ok):
             return cached
 
     real_url = url
@@ -260,18 +273,21 @@ def extract_real_article_media(url: str, title: str = "", category_hint: str = "
         if date_cand:
             result['published_time'] = date_cand.strip()
 
-        # Extract authentic narrative paragraphs (up to 15)
+        # Extract authentic meta description (critical fallback for paywalled sites like NYT/WSJ/FT)
+        for d_prop in ['og:description', 'twitter:description', 'description']:
+            d_tag = soup.find('meta', attrs={'property': d_prop}) or soup.find('meta', attrs={'name': d_prop})
+            if d_tag and d_tag.get('content'):
+                d_txt = re.sub(r'\s+', ' ', d_tag.get('content')).strip()
+                if _is_clean_text(d_txt):
+                    result['description'] = d_txt
+                    break
+
+        # Extract authentic narrative paragraphs (up to 15), strictly filtering paywall/bot-gate text
         extracted_paras = []
         article_elem = soup.find('article') or soup.find(class_=re.compile(r'article-body|story-body|entry-content|post-content|main-content|story-content', re.I)) or soup
-        bad_p_tokens = [
-            'cookie', 'subscribe', 'all rights reserved', 'advertisement', 'sign up', 
-            'newsletter', 'privacy policy', 'terms of service', 'read more:', 'follow us on',
-            'to view this video please enable javascript', 'consider upgrading to a web browser',
-            'supports html5 video', 'editor\'s note: this is a developing story'
-        ]
         for p in article_elem.find_all('p'):
             t = p.get_text(strip=True)
-            if len(t) > 40 and not any(bad in t.lower() for bad in bad_p_tokens):
+            if len(t) > 40 and _is_clean_text(t):
                 extracted_paras.append(t)
                 if len(extracted_paras) >= 15:
                     break

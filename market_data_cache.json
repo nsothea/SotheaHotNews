@@ -3,28 +3,28 @@
   "is_live": true,
   "weather": {
     "city": "រាជធានីភ្នំពេញ",
-    "temp": 32,
-    "temp_display": "32°C",
+    "temp": 33,
+    "temp_display": "33°C",
     "condition": "ពពកតិចតួច",
     "icon": "🌤️"
   },
   "exchange": {
     "currency": "USD/KHR",
-    "rate": 4066,
-    "display": "4,066 ៛"
+    "rate": 4081,
+    "display": "4,081 ៛"
   },
   "gold": {
     "asset": "មាស (Gold Spot)",
-    "price": 3681.4,
-    "display": "$3,681"
+    "price": 3783.3,
+    "display": "$3,783"
   },
   "oil": {
     "asset": "ប្រេង (Brent Crude)",
-    "price": 88.8,
-    "display": "$88.80"
+    "price": 91.63,
+    "display": "$91.63"
   },
-  "updated_at": 1796117395.2472882,
-  "updated_at_kh": "១ ធ្នូ ២០២៦ ម៉ោង ០៤:២៩ រសៀល",
+  "updated_at": 1796547429.5142608,
+  "updated_at_kh": "៦ ធ្នូ ២០២៦ ម៉ោង ០៣:៥៧ រសៀល",
   "source_notes": "Live API: Open-Meteo, Global FX & World Commodities",
   "cambodia_fuel": {
     "status": "success",
