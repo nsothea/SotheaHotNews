@@ -3,8 +3,8 @@
   "is_live": true,
   "weather": {
     "city": "រាជធានីភ្នំពេញ",
-    "temp": 33,
-    "temp_display": "33°C",
+    "temp": 32,
+    "temp_display": "32°C",
     "condition": "ពពកតិចតួច",
     "icon": "🌤️"
   },
@@ -23,22 +23,20 @@
     "price": 91.63,
     "display": "$91.63"
   },
-  "updated_at": 1796547429.5142608,
-  "updated_at_kh": "៦ ធ្នូ ២០២៦ ម៉ោង ០៣:៥៧ រសៀល",
-  "source_notes": "Live API: Open-Meteo, Global FX & World Commodities",
   "cambodia_fuel": {
     "status": "success",
-    "effective_period": "២១ វិច្ឆិកា ដល់ ០១ ធ្នូ ២០២៦",
-    "effective_from": "2026-11-21",
-    "effective_to": "2026-12-01",
+    "effective_period": "០១ ដល់ ១១ ធ្នូ ២០២៦",
+    "effective_from": "2026-12-01",
+    "effective_to": "2026-12-11",
     "source": "ក្រសួងពាណិជ្ជកម្ម (Ministry of Commerce)",
     "source_full": "សេចក្តីជូនដំណឹងស្តីពីថ្លៃលក់រាយប្រេងឥន្ធនៈនៅតាមស្ថានីយ (ក្រសួងពាណិជ្ជកម្ម)",
-    "source_url": "https://www.moc.gov.kh",
+    "source_url": "https://moc.gov.kh/kh/news/4820",
+    "notice_image": "https://s2.moc.gov.kh/mocspace/mocspace_1796101617212.jpg",
     "regulated_ceiling": {
-      "regular_92": 4050,
-      "regular_display": "៤,០៥០ ៛/លីត្រ",
-      "diesel": 4900,
-      "diesel_display": "៤,៩០០ ៛/លីត្រ"
+      "regular_92": 3800,
+      "regular_display": "៣,៨០០ ៛/លីត្រ",
+      "diesel": 4650,
+      "diesel_display": "៤,៦៥០ ៛/លីត្រ"
     },
     "brands": [
       {
@@ -48,9 +46,9 @@
         "badge": "Chevron",
         "brand_color": "#e11d48",
         "tagline": "រូបមន្ត Techron® Cleans Injectors",
-        "regular_92": "៤,០៥០ ៛",
-        "super_95": "៤,៩៥០ ៛",
-        "diesel": "៤,៩០០ ៛",
+        "regular_92": "៣,៨០០ ៛",
+        "super_95": "៤,៧០០ ៛",
+        "diesel": "៤,៦៥០ ៛",
         "specialty": "Techron® Gold (ជួយលាងកម្ទេចកំបោរ និងការពារការកកិត)"
       },
       {
@@ -60,9 +58,9 @@
         "badge": "France",
         "brand_color": "#2563eb",
         "tagline": "រូបមន្ត Excellium™ Anti-friction",
-        "regular_92": "៤,០៥០ ៛",
-        "super_95": "៤,៩៨០ ៛",
-        "diesel": "៤,៩០០ ៛",
+        "regular_92": "៣,៨០០ ៛",
+        "super_95": "៤,៧៣០ ៛",
+        "diesel": "៤,៦៥០ ៛",
         "specialty": "Excellium™ (ជួយការពារច្រែះ និងសន្សំសំចៃប្រេងបានល្អ)"
       },
       {
@@ -72,11 +70,14 @@
         "badge": "Cambodia",
         "brand_color": "#059669",
         "tagline": "ស្តង់ដារជាតិកម្ពុជា Super 95 & Regular 92",
-        "regular_92": "៤,០៥០ ៛",
-        "super_95": "៤,៨៥០ ៛",
-        "diesel": "៤,៩០០ ៛",
+        "regular_92": "៣,៨០០ ៛",
+        "super_95": "៤,៦០០ ៛",
+        "diesel": "៤,៦៥០ ៛",
         "specialty": "បណ្តាញស្ថានីយធំទូលាយច្រើនបំផុតទូទាំងប្រទេសកម្ពុជា"
       }
     ]
-  }
+  },
+  "updated_at": 1796553224.2655952,
+  "updated_at_kh": "៦ ធ្នូ ២០២៦ ម៉ោង ០៥:៣៣ រសៀល",
+  "source_notes": "Live API: Open-Meteo, Global FX, World Commodities & MoC Fuel"
 }

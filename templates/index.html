@@ -174,7 +174,7 @@
                     <!-- Cambodia Retail Petrol Button -->
                     <button onclick="openFuelPriceModal()" class="flex items-center space-x-1.5 text-[11px] bg-red-950/80 hover:bg-red-900 text-amber-300 hover:text-white border border-red-700 hover:border-amber-400 px-2.5 py-0.5 rounded-full transition cursor-pointer shadow-sm group whitespace-nowrap" title="ចុចដើម្បីមើលតារាងតម្លៃប្រេងសាំង Caltex, Total, និង Tela នៅកម្ពុជា">
                         <i data-lucide="fuel" class="w-3 h-3 text-amber-400 group-hover:scale-110 transition"></i>
-                        <span>សាំងកម្ពុជា: <strong id="strip-cambodia-gas-price" class="text-amber-300 font-bold">៤,០៥០៛</strong> <span class="text-[10px] text-slate-400 group-hover:text-amber-200 hidden sm:inline">(Caltex/Total/Tela ›)</span></span>
+                        <span>សាំងកម្ពុជា: <strong id="strip-cambodia-gas-price" class="text-amber-300 font-bold">៣,៨០០៛</strong> <span class="text-[10px] text-slate-400 group-hover:text-amber-200 hidden sm:inline">(Caltex/Total/Tela ›)</span></span>
                     </button>
                 </div>
                 <span class="text-slate-700 hidden sm:inline">•</span>
@@ -256,7 +256,7 @@
                 >
                     <i data-lucide="fuel" class="w-4 h-4 text-amber-400 group-hover:scale-110 transition"></i>
                     <span>⛽ តម្លៃសាំងកម្ពុជា</span>
-                    <span class="text-[10px] bg-red-600 text-white px-1.5 py-0.2 rounded font-black hidden sm:inline">៤,០៥០៛</span>
+                    <span id="header-fuel-badge" class="text-[10px] bg-red-600 text-white px-1.5 py-0.2 rounded font-black hidden sm:inline">៣,៨០០៛</span>
                 </button>
 
                 <!-- Contact / Feedback Button -->
@@ -494,7 +494,7 @@
                                 </div>
                             </div>
                             <div class="text-right">
-                                <span class="text-xs font-black text-amber-400 bg-slate-950 px-2 py-0.5 rounded-lg border border-slate-800 group-hover:border-amber-500/50 block">៤,០៥០៛</span>
+                                <span id="sidebar-fuel-price" class="text-xs font-black text-amber-400 bg-slate-950 px-2 py-0.5 rounded-lg border border-slate-800 group-hover:border-amber-500/50 block">៣,៨០០៛</span>
                                 <span class="text-[9px] text-slate-400">ចុចមើលលម្អិត ›</span>
                             </div>
                         </button>
@@ -972,8 +972,22 @@
                     if (data.cambodia_fuel) {
                         const cf = data.cambodia_fuel;
                         const stripGasEl = document.getElementById('strip-cambodia-gas-price');
-                        if (stripGasEl && cf.regulated_ceiling && cf.regulated_ceiling.regular_92) {
-                            stripGasEl.textContent = `${Number(cf.regulated_ceiling.regular_92).toLocaleString('km-KH')}៛`;
+                        const headerFuelBadge = document.getElementById('header-fuel-badge');
+                        const sidebarFuelPrice = document.getElementById('sidebar-fuel-price');
+                        if (cf.regulated_ceiling && cf.regulated_ceiling.regular_92) {
+                            const regBadge = `${Number(cf.regulated_ceiling.regular_92).toLocaleString('km-KH')}៛`;
+                            if (stripGasEl) stripGasEl.textContent = regBadge;
+                            if (headerFuelBadge) headerFuelBadge.textContent = regBadge;
+                            if (sidebarFuelPrice) sidebarFuelPrice.textContent = regBadge;
+                        }
+                        const mocSrcLink = document.getElementById('fuel-moc-source-link');
+                        if (mocSrcLink && cf.source_url) {
+                            mocSrcLink.href = cf.source_url;
+                        }
+                        const mocNoticeBtn = document.getElementById('fuel-moc-notice-btn');
+                        if (mocNoticeBtn && cf.notice_image) {
+                            mocNoticeBtn.href = cf.notice_image;
+                            mocNoticeBtn.classList.remove('hidden');
                         }
                         const effEl = document.getElementById('fuel-effective-period');
                         if (effEl && cf.effective_period) {
@@ -5345,9 +5359,13 @@ function filterAndRenderArticles() {
                         </div>
                         <p class="text-xs text-slate-400 flex items-center space-x-1.5 mt-0.5">
                             <span>ប្រភព៖</span>
-                            <a href="https://www.moc.gov.kh" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:text-cyan-300 hover:underline flex items-center gap-1 font-medium">
+                            <a id="fuel-moc-source-link" href="https://moc.gov.kh/kh/news/4820" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:text-cyan-300 hover:underline flex items-center gap-1 font-medium">
                                 <span>ក្រសួងពាណិជ្ជកម្ម (MoC)</span>
                                 <i data-lucide="external-link" class="w-3 h-3"></i>
+                            </a>
+                            <a id="fuel-moc-notice-btn" href="https://s2.moc.gov.kh/mocspace/mocspace_1796101617212.jpg" target="_blank" rel="noopener noreferrer" class="ml-1 px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 text-[10px] font-semibold flex items-center gap-1 transition">
+                                <i data-lucide="image" class="w-3 h-3"></i>
+                                <span>មើលលិខិតផ្លូវការ</span>
                             </a>
                         </p>
                     </div>
@@ -5365,7 +5383,7 @@ function filterAndRenderArticles() {
                         <div class="flex items-center space-x-2 text-xs">
                             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                             <span class="text-slate-300">សុពលភាពកំណត់ដោយរដ្ឋ៖</span>
-                            <strong id="fuel-effective-period" class="text-amber-300 font-bold">២១ វិច្ឆិកា ដល់ ០១ ធ្នូ ២០២៦</strong>
+                            <strong id="fuel-effective-period" class="text-amber-300 font-bold">០១ ដល់ ១១ ធ្នូ ២០២៦</strong>
                         </div>
                         <span class="text-[11px] text-slate-400">ធ្វើបច្ចុប្បន្នភាពរៀងរាល់ ១០ថ្ងៃម្តង (MoC)</span>
                     </div>
@@ -5374,11 +5392,11 @@ function filterAndRenderArticles() {
                     <div class="grid grid-cols-2 gap-3 text-center">
                         <div class="bg-slate-950/80 border border-slate-800/80 rounded-lg p-2.5">
                             <div class="text-[11px] text-slate-400 font-medium">តម្លៃពិដានសាំងធម្មតា (EA92)</div>
-                            <div id="fuel-moc-reg-price" class="text-base sm:text-lg font-black text-amber-400 mt-0.5">៤,០៥០ ៛<span class="text-xs font-normal text-slate-400">/លីត្រ</span></div>
+                            <div id="fuel-moc-reg-price" class="text-base sm:text-lg font-black text-amber-400 mt-0.5">៣,៨០០ ៛<span class="text-xs font-normal text-slate-400">/លីត្រ</span></div>
                         </div>
                         <div class="bg-slate-950/80 border border-slate-800/80 rounded-lg p-2.5">
                             <div class="text-[11px] text-slate-400 font-medium">តម្លៃពិដានប្រេងម៉ាស៊ូត (DO)</div>
-                            <div id="fuel-moc-diesel-price" class="text-base sm:text-lg font-black text-blue-400 mt-0.5">៤,៩០០ ៛<span class="text-xs font-normal text-slate-400">/លីត្រ</span></div>
+                            <div id="fuel-moc-diesel-price" class="text-base sm:text-lg font-black text-blue-400 mt-0.5">៤,៦៥០ ៛<span class="text-xs font-normal text-slate-400">/លីត្រ</span></div>
                         </div>
                     </div>
                 </div>
@@ -5406,15 +5424,15 @@ function filterAndRenderArticles() {
                                 <div class="space-y-2">
                                     <div class="flex items-center justify-between p-2 rounded-lg bg-slate-900/90 border border-slate-800/60">
                                         <span class="text-xs text-slate-300">ធម្មតា (Techron 92)</span>
-                                        <span id="fuel-caltex-92" class="font-bold text-amber-400">៤,០៥០ ៛</span>
+                                        <span id="fuel-caltex-92" class="font-bold text-amber-400">៣,៨០០ ៛</span>
                                     </div>
                                     <div class="flex items-center justify-between p-2 rounded-lg bg-slate-900/90 border border-slate-800/60">
                                         <span class="text-xs text-slate-300">ស៊ុបពែរ (Gold 95)</span>
-                                        <span id="fuel-caltex-95" class="font-bold text-emerald-400">៤,៩៥០ ៛</span>
+                                        <span id="fuel-caltex-95" class="font-bold text-emerald-400">៤,៧០០ ៛</span>
                                     </div>
                                     <div class="flex items-center justify-between p-2 rounded-lg bg-slate-900/90 border border-slate-800/60">
                                         <span class="text-xs text-slate-300">ម៉ាស៊ូត (Techron D)</span>
-                                        <span id="fuel-caltex-diesel" class="font-bold text-blue-400">៤,៩០០ ៛</span>
+                                        <span id="fuel-caltex-diesel" class="font-bold text-blue-400">៤,៦៥០ ៛</span>
                                     </div>
                                 </div>
                             </div>
@@ -5438,15 +5456,15 @@ function filterAndRenderArticles() {
                                 <div class="space-y-2">
                                     <div class="flex items-center justify-between p-2 rounded-lg bg-slate-900/90 border border-slate-800/60">
                                         <span class="text-xs text-slate-300">ធម្មតា (Regular 92)</span>
-                                        <span id="fuel-total-92" class="font-bold text-amber-400">៤,០៥០ ៛</span>
+                                        <span id="fuel-total-92" class="font-bold text-amber-400">៣,៨០០ ៛</span>
                                     </div>
                                     <div class="flex items-center justify-between p-2 rounded-lg bg-slate-900/90 border border-slate-800/60">
                                         <span class="text-xs text-slate-300">ស៊ុបពែរ (Excellium 95)</span>
-                                        <span id="fuel-total-95" class="font-bold text-emerald-400">៤,៩៨០ ៛</span>
+                                        <span id="fuel-total-95" class="font-bold text-emerald-400">៤,៧៣០ ៛</span>
                                     </div>
                                     <div class="flex items-center justify-between p-2 rounded-lg bg-slate-900/90 border border-slate-800/60">
                                         <span class="text-xs text-slate-300">ម៉ាស៊ូត (Excellium D)</span>
-                                        <span id="fuel-total-diesel" class="font-bold text-blue-400">៤,៩០០ ៛</span>
+                                        <span id="fuel-total-diesel" class="font-bold text-blue-400">៤,៦៥០ ៛</span>
                                     </div>
                                 </div>
                             </div>
@@ -5470,15 +5488,15 @@ function filterAndRenderArticles() {
                                 <div class="space-y-2">
                                     <div class="flex items-center justify-between p-2 rounded-lg bg-slate-900/90 border border-slate-800/60">
                                         <span class="text-xs text-slate-300">ធម្មតា (Regular 92)</span>
-                                        <span id="fuel-tela-92" class="font-bold text-amber-400">៤,០៥០ ៛</span>
+                                        <span id="fuel-tela-92" class="font-bold text-amber-400">៣,៨០០ ៛</span>
                                     </div>
                                     <div class="flex items-center justify-between p-2 rounded-lg bg-slate-900/90 border border-slate-800/60">
                                         <span class="text-xs text-slate-300">ស៊ុបពែរ (Super 95)</span>
-                                        <span id="fuel-tela-95" class="font-bold text-emerald-400">៤,៨៥០ ៛</span>
+                                        <span id="fuel-tela-95" class="font-bold text-emerald-400">៤,៦០០ ៛</span>
                                     </div>
                                     <div class="flex items-center justify-between p-2 rounded-lg bg-slate-900/90 border border-slate-800/60">
                                         <span class="text-xs text-slate-300">ម៉ាស៊ូត (Diesel)</span>
-                                        <span id="fuel-tela-diesel" class="font-bold text-blue-400">៤,៩០០ ៛</span>
+                                        <span id="fuel-tela-diesel" class="font-bold text-blue-400">៤,៦៥០ ៛</span>
                                     </div>
                                 </div>
                             </div>
