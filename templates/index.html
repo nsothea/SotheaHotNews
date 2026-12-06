@@ -3382,7 +3382,15 @@ function filterAndRenderArticles() {
 
         let activeAudioSeq = 0;
         let isAudioPreparing = false;
+        let currentAudioBlobUrl = null;
         const SILENT_UNLOCK_WAV = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+
+        function revokeActiveBlobUrl() {
+            if (currentAudioBlobUrl) {
+                try { URL.revokeObjectURL(currentAudioBlobUrl); } catch (e) {}
+                currentAudioBlobUrl = null;
+            }
+        }
 
         async function playArticleAudio(index, triggerBtn, retryAttempt = 0) {
             const art = (typeof index === 'object' && index !== null) ? index : (allArticles[index] || (heroArticlesList && heroArticlesList[index]) || currentModalArt);
@@ -3412,7 +3420,8 @@ function filterAndRenderArticles() {
             if (dockTotalEl && estTotal > 0) dockTotalEl.textContent = '~' + formatAudioTime(estTotal);
             if (modalTimeEl && estTotal > 0) modalTimeEl.textContent = `00:00 / ~${formatAudioTime(estTotal)}`;
 
-            const voiceParam = retryAttempt > 0 ? 'sreymom' : currentAudioVoice;
+            // Never silently switch user's chosen voice (Piseth <-> Sreymom) on retry
+            const voiceParam = currentAudioVoice;
 
             try {
                 const prepResp = await fetch('/api/news-speech/prepare', {
@@ -3439,13 +3448,39 @@ function filterAndRenderArticles() {
                     throw new Error(prepData?.message || 'Audio preparation failed');
                 }
 
+                // Download full MP3 into browser RAM Blob so Render Range-request drops can NEVER cut off playback at 00:23
+                const mp3Resp = await fetch(prepData.audio_url);
+                if (audioSeq !== activeAudioSeq) return;
+                if (!mp3Resp.ok) {
+                    throw new Error(`MP3 Fetch HTTP ${mp3Resp.status}`);
+                }
+                const mp3Blob = await mp3Resp.blob();
+                if (audioSeq !== activeAudioSeq) return;
+
+                revokeActiveBlobUrl();
+                currentAudioBlobUrl = URL.createObjectURL(mp3Blob);
+
+                // Reflect honest voice badge if Edge TTS was unavailable and Google Female fallback was served
+                if (prepData.actual_voice === 'google_female') {
+                    const dvIcon = document.getElementById('dock-voice-icon');
+                    const dvName = document.getElementById('dock-voice-name');
+                    const mvIcon = document.getElementById('modal-voice-icon');
+                    const mvName = document.getElementById('modal-voice-name');
+                    if (dvIcon) dvIcon.textContent = '👩';
+                    if (dvName) dvName.textContent = 'សំឡេងបម្រុង';
+                    if (mvIcon) mvIcon.textContent = '👩';
+                    if (mvName) mvName.textContent = 'សំឡេងបម្រុង (ស្រី)';
+                } else {
+                    updateVoiceUI();
+                }
+
                 isAudioPreparing = false;
                 if (prepData.duration_seconds) {
                     if (dockTotalEl) dockTotalEl.textContent = formatAudioTime(prepData.duration_seconds);
                     if (modalTimeEl) modalTimeEl.textContent = `00:00 / ${formatAudioTime(prepData.duration_seconds)}`;
                 }
 
-                window.newsAudioPlayer.src = prepData.audio_url;
+                window.newsAudioPlayer.src = currentAudioBlobUrl;
                 window.newsAudioPlayer.playbackRate = currentAudioSpeed;
 
                 await window.newsAudioPlayer.play();
@@ -3527,6 +3562,7 @@ function filterAndRenderArticles() {
                 window.newsAudioPlayer.src = '';
                 try { window.newsAudioPlayer.load(); } catch (e) {}
             }
+            revokeActiveBlobUrl();
             if ('speechSynthesis' in window) {
                 window.speechSynthesis.cancel();
             }
@@ -3756,6 +3792,7 @@ function filterAndRenderArticles() {
         });
 
         window.newsAudioPlayer.addEventListener('ended', () => {
+            if (isAudioPreparing) return;
             updateAllSpeechButtonsState('idle', -1);
             updateModalSpeechUI('idle', currentAudioArticle);
             updateDockSpeechUI('paused', currentAudioArticle);
@@ -3802,15 +3839,7 @@ function filterAndRenderArticles() {
         window.addEventListener('pagehide', handleMobilePageExit);
         window.addEventListener('beforeunload', handleMobilePageExit);
         window.addEventListener('unload', handleMobilePageExit);
-
-        // Auto-pause when user minimizes browser or switches tabs
-        document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'hidden') {
-                if (window.newsAudioPlayer && !window.newsAudioPlayer.paused) {
-                    pauseAudio();
-                }
-            }
-        });
+        // Allow uninterrupted background news audio when switching tabs or screen dimming
 
         function tryBrowserSpeechSynthesis(art) {
             try {

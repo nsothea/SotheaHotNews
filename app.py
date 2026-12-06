@@ -1823,21 +1823,26 @@ def api_news_speech_prepare():
     article = _resolve_speech_article(link, title, title_kh, summary_kh, source)
     import tts_service
     if article:
-        audio_path = tts_service.get_article_audio_path(article, voice=voice)
+        info = tts_service.get_article_audio_info(article, voice=voice)
     elif summary_kh or title_kh or title:
-        audio_path = tts_service.generate_khmer_audio(summary_kh or title_kh or title, voice=voice)
+        info = tts_service.generate_khmer_audio_info(summary_kh or title_kh or title, voice=voice)
     else:
         return jsonify({"status": "error", "message": "Missing article content"}), 400
 
+    audio_path = info.get("path", "")
+    actual_voice = info.get("actual_voice", voice)
     if not audio_path or not os.path.exists(audio_path):
         return jsonify({"status": "error", "message": "Failed to synthesize Khmer audio"}), 500
 
     fname = os.path.basename(audio_path)
     sz = os.path.getsize(audio_path)
-    dur_est = round(sz / 6000.0, 1)
+    # Edge TTS is 48kbps (6000 B/s); Google TTS is 64kbps (8000 B/s)
+    bps = 6000.0 if actual_voice in ("piseth", "sreymom") else 8000.0
+    dur_est = round(sz / bps, 1)
     return jsonify({
         "status": "success",
         "audio_url": f"/api/news-speech/file/{urllib.parse.quote(fname)}",
+        "actual_voice": actual_voice,
         "duration_seconds": dur_est,
         "size_bytes": sz,
     })
