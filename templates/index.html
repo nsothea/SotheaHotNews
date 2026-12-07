@@ -740,10 +740,10 @@
                             </div>
                         </div>
                         <div class="flex items-center space-x-2 w-full sm:w-auto justify-end">
-                            <button id="modal-voice-btn" onclick="toggleAudioVoice()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 cursor-pointer flex items-center space-x-1.5 transition shadow-sm" title="ប្តូរសំឡេងអាន (ពិសិដ្ឋ / ស្រីមុំ)">
+                            <span id="modal-voice-btn" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800/90 text-cyan-300 border border-slate-700 flex items-center space-x-1.5 shadow-sm" title="សំឡេងរាយការណ៍៖ លោក ពិសិដ្ឋ">
                                 <span id="modal-voice-icon">👨</span>
                                 <span id="modal-voice-name">លោក ពិសិដ្ឋ</span>
-                            </button>
+                            </span>
                             <span class="inline-flex items-center space-x-1 px-2 py-1 rounded-lg bg-slate-950/70 border border-cyan-500/30 text-[11px] font-mono text-cyan-300 font-semibold" title="រយៈពេលសំឡេងរាយការណ៍ (Duration)">
                                 <i data-lucide="clock" class="w-3.5 h-3.5 text-cyan-400 shrink-0"></i>
                                 <span id="modal-speech-time">00:00 / 00:00</span>
@@ -3316,7 +3316,8 @@ function filterAndRenderArticles() {
                 currentAudioSpeed = (savedSpeed === 1.0) ? 1.25 : savedSpeed;
             }
         } catch(e) {}
-        let currentAudioVoice = localStorage.getItem('news_audio_voice') || 'piseth';
+        const currentAudioVoice = 'piseth';
+        try { localStorage.setItem('news_audio_voice', 'piseth'); } catch(e) {}
         const AUDIO_SPEEDS = [1.25, 1.5, 1.75, 2.0, 1.0];
 
         // Ensure playbackRate persists whenever new audio is loaded or starts playing
@@ -3340,27 +3341,15 @@ function filterAndRenderArticles() {
         }
 
         function updateVoiceUI() {
-            const isPiseth = currentAudioVoice === 'piseth';
             const dockIcon = document.getElementById('dock-voice-icon');
             const dockName = document.getElementById('dock-voice-name');
             const modalIcon = document.getElementById('modal-voice-icon');
             const modalName = document.getElementById('modal-voice-name');
-            
-            if (dockIcon) dockIcon.textContent = isPiseth ? '👨' : '👩';
-            if (dockName) dockName.textContent = isPiseth ? 'ពិសិដ្ឋ' : 'ស្រីមុំ';
-            if (modalIcon) modalIcon.textContent = isPiseth ? '👨' : '👩';
-            if (modalName) modalName.textContent = isPiseth ? 'លោក ពិសិដ្ឋ' : 'កញ្ញា ស្រីមុំ';
-        }
 
-        function toggleAudioVoice() {
-            currentAudioVoice = currentAudioVoice === 'piseth' ? 'sreymom' : 'piseth';
-            localStorage.setItem('news_audio_voice', currentAudioVoice);
-            updateVoiceUI();
-            
-            // If an article is currently selected or playing, re-play with the new voice
-            if (currentAudioArticle && currentAudioIndex >= 0) {
-                playArticleAudio(currentAudioIndex, null);
-            }
+            if (dockIcon) dockIcon.textContent = '👨';
+            if (dockName) dockName.textContent = 'ពិសិដ្ឋ';
+            if (modalIcon) modalIcon.textContent = '👨';
+            if (modalName) modalName.textContent = 'លោក ពិសិដ្ឋ';
         }
         updateVoiceUI();
         updateSpeedUI();
@@ -3434,8 +3423,8 @@ function filterAndRenderArticles() {
             if (dockTotalEl && estTotal > 0) dockTotalEl.textContent = '~' + formatAudioTime(estTotal);
             if (modalTimeEl && estTotal > 0) modalTimeEl.textContent = `00:00 / ~${formatAudioTime(estTotal)}`;
 
-            // Never silently switch user's chosen voice (Piseth <-> Sreymom) on retry
-            const voiceParam = currentAudioVoice;
+            // Strictly use male anchor voice (Piseth)
+            const voiceParam = 'piseth';
 
             try {
                 const prepResp = await fetch('/api/news-speech/prepare', {
@@ -3474,19 +3463,7 @@ function filterAndRenderArticles() {
                 revokeActiveBlobUrl();
                 currentAudioBlobUrl = URL.createObjectURL(mp3Blob);
 
-                // Reflect honest voice badge if Edge TTS was unavailable and Google Female fallback was served
-                if (prepData.actual_voice === 'google_female') {
-                    const dvIcon = document.getElementById('dock-voice-icon');
-                    const dvName = document.getElementById('dock-voice-name');
-                    const mvIcon = document.getElementById('modal-voice-icon');
-                    const mvName = document.getElementById('modal-voice-name');
-                    if (dvIcon) dvIcon.textContent = '👩';
-                    if (dvName) dvName.textContent = 'សំឡេងបម្រុង';
-                    if (mvIcon) mvIcon.textContent = '👩';
-                    if (mvName) mvName.textContent = 'សំឡេងបម្រុង (ស្រី)';
-                } else {
-                    updateVoiceUI();
-                }
+                updateVoiceUI();
 
                 isAudioPreparing = false;
                 if (prepData.duration_seconds) {
@@ -3862,7 +3839,7 @@ function filterAndRenderArticles() {
                 const khmerVoices = voices.filter(v => {
                     const lang = (v.lang || '').toLowerCase();
                     const name = (v.name || '').toLowerCase();
-                    return lang.startsWith('km') || name.includes('khmer') || name.includes('piseth') || name.includes('sreymom');
+                    return lang.startsWith('km') || name.includes('khmer') || name.includes('piseth');
                 });
 
                 // NEVER fall back to an English device voice when no Khmer voice is installed!
@@ -3893,10 +3870,9 @@ function filterAndRenderArticles() {
                 }
                 if (buf) chunks.push(buf);
 
-                const isMaleTarget = currentAudioVoice === 'piseth';
                 const matched = khmerVoices.find(v => {
                     const n = v.name.toLowerCase();
-                    return isMaleTarget ? (n.includes('male') || n.includes('piseth')) : (n.includes('female') || n.includes('srey'));
+                    return n.includes('male') || n.includes('piseth');
                 });
 
                 let idx = 0;
@@ -5559,10 +5535,10 @@ function filterAndRenderArticles() {
 
             <!-- Play / Pause & Controls -->
             <div class="flex items-center space-x-1 sm:space-x-2 shrink-0">
-                <button id="dock-voice-btn" onclick="toggleAudioVoice()" class="text-[10px] sm:text-[11px] font-bold text-cyan-300 px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition cursor-pointer flex items-center space-x-1 shadow-sm" title="ប្តូរសំឡេងអាន (ពិសិដ្ឋ / ស្រីមុំ)">
+                <span id="dock-voice-btn" class="text-[10px] sm:text-[11px] font-bold text-cyan-300 px-2 py-1 rounded-lg bg-slate-800/90 border border-slate-700 flex items-center space-x-1 shadow-sm" title="សំឡេងរាយការណ៍៖ លោក ពិសិដ្ឋ">
                     <span id="dock-voice-icon">👨</span>
                     <span id="dock-voice-name" class="hidden sm:inline">ពិសិដ្ឋ</span>
-                </button>
+                </span>
                 <button onclick="rewindAudio(10)" class="hidden md:flex p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer" title="ថយក្រោយ ១០ វិនាទី (-10s)">
                     <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
                 </button>

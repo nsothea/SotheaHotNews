@@ -1818,7 +1818,7 @@ def api_news_speech_prepare():
     title_kh = (payload.get("title_kh") or "").strip()
     summary_kh = (payload.get("summary_kh") or "").strip()
     source = (payload.get("source") or "").strip()
-    voice = (payload.get("voice") or "piseth").strip().lower()
+    voice = "piseth"
 
     article = _resolve_speech_article(link, title, title_kh, summary_kh, source)
     import tts_service
@@ -1836,8 +1836,8 @@ def api_news_speech_prepare():
 
     fname = os.path.basename(audio_path)
     sz = os.path.getsize(audio_path)
-    # Edge TTS is 48kbps (6000 B/s); Google TTS is 64kbps (8000 B/s)
-    bps = 6000.0 if actual_voice in ("piseth", "sreymom") else 8000.0
+    # Edge TTS Piseth is 48kbps (6000 B/s)
+    bps = 6000.0
     dur_est = round(sz / bps, 1)
     return jsonify({
         "status": "success",
@@ -1863,14 +1863,14 @@ def api_news_speech_file(filename: str):
 
 @app.route("/api/news-speech", methods=["GET", "POST"])
 def api_news_speech():
-    """Serves high-quality natural Khmer spoken audio for any news report using Microsoft Deep Neural voices."""
+    """Serves high-quality natural Khmer spoken audio for any news report using Microsoft Deep Neural Male Voice (Piseth)."""
     link = request.values.get("link", "").strip()
     title = request.values.get("title", "").strip()
     title_kh = request.values.get("title_kh", "").strip()
     summary_kh = request.values.get("summary_kh", "").strip()
     source = request.values.get("source", "").strip()
     text = request.values.get("text", "").strip()
-    voice = request.values.get("voice", "piseth").strip().lower()
+    voice = "piseth"
 
     article = _resolve_speech_article(link, title, title_kh, summary_kh, source)
 

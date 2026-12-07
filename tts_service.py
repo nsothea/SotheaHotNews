@@ -12,10 +12,9 @@ logger = logging.getLogger("tts_service")
 AUDIO_CACHE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".audio_cache")
 os.makedirs(AUDIO_CACHE_DIR, exist_ok=True)
 
-# Deep Neural Khmer Voices (Microsoft Azure Deep Neural Models)
+# Deep Neural Khmer Voice (Microsoft Azure Deep Neural Male News Anchor)
 VOICES = {
     "piseth": "km-KH-PisethNeural",    # Male News Anchor (លោក ពិសិដ្ឋ - សំឡេងបុរសរណ្តំ ពិរោះ)
-    "sreymom": "km-KH-SreymomNeural",  # Female News Anchor (កញ្ញា ស្រីមុំ - សំឡេងនារីស្រទន់ ច្បាស់)
 }
 DEFAULT_VOICE = "piseth"
 
@@ -154,13 +153,22 @@ def chunk_khmer_text(text: str, target_size: int = 450) -> list:
     if not clean:
         return []
 
-    sentences = re.split(r"([។\n]+)", clean)
+    # Pair each sentence with its trailing delimiter so punctuation never becomes an orphan mini-chunk
+    raw_parts = re.split(r"([។\n]+)", clean)
+    sentences = []
+    i = 0
+    while i < len(raw_parts):
+        seg = raw_parts[i]
+        delim = raw_parts[i + 1] if i + 1 < len(raw_parts) else ""
+        combined = (seg + delim)
+        if combined.strip():
+            sentences.append(combined)
+        i += 2
+
     chunks = []
     curr = ""
 
     for s in sentences:
-        if not s:
-            continue
         if len(curr) + len(s) <= target_size:
             curr += s
         else:
@@ -226,53 +234,62 @@ def prune_audio_cache(max_mb: float = 60.0):
 
 
 def _generate_edge_neural_tts(chunks: list, voice_id: str, output_path: str, rate: str = "-3%") -> bool:
-    """Generates MP3 using Microsoft Edge Deep Neural Khmer Voice safely under SSML byte limits."""
+    """Generates MP3 concurrently using Microsoft Edge Deep Neural Male Khmer Voice (Piseth)."""
     try:
         import time as _t
         import edge_tts
 
-        deadline = _t.monotonic() + 22.0
+        deadline = _t.monotonic() + 55.0
 
-        async def _synth_text(txt: str, max_attempts: int = 2, wait_sec: float = 0.0) -> bytes:
+        async def _synth_text(txt: str, max_attempts: int = 3) -> bytes:
             for attempt in range(max_attempts):
                 if _t.monotonic() > deadline:
                     return b""
                 try:
-                    if wait_sec > 0 or attempt > 0:
-                        await asyncio.sleep(wait_sec + (attempt * 0.6))
+                    if attempt > 0:
+                        await asyncio.sleep(0.3 * attempt)
                     c = edge_tts.Communicate(txt, voice_id, rate=rate, pitch="+0Hz")
                     buf = bytearray()
+
                     async def _collect():
                         async for msg in c.stream():
                             if msg["type"] == "audio":
                                 buf.extend(msg["data"])
-                    await asyncio.wait_for(_collect(), timeout=18.0)
+
+                    await asyncio.wait_for(_collect(), timeout=22.0)
                     if len(buf) > 500:
                         return bytes(buf)
                 except Exception as exc:
                     logger.debug(f"[TTS] Edge attempt {attempt} failed: {exc}")
             return b""
 
-        async def _run():
-            parts = []
-            for i, chunk_text in enumerate(chunks):
-                data = await _synth_text(chunk_text, max_attempts=2, wait_sec=0.35 if i > 0 else 0.0)
+        async def _synth_chunk_with_split(idx: int, chunk_text: str, sem: asyncio.Semaphore):
+            async with sem:
+                data = await _synth_text(chunk_text, max_attempts=3)
                 if not data and len(chunk_text) > 220 and _t.monotonic() < deadline:
-                    # Sub-split failed chunk cleanly in half and retry once each
+                    # Sub-split failed chunk cleanly in half and retry each half
                     sub_chunks = chunk_khmer_text(chunk_text, target_size=max(180, len(chunk_text) // 2))
                     if len(sub_chunks) > 1:
                         sub_parts = []
                         for sc in sub_chunks:
-                            sd = await _synth_text(sc, max_attempts=2, wait_sec=0.35)
+                            sd = await _synth_text(sc, max_attempts=2)
                             if not sd:
                                 sub_parts = []
                                 break
                             sub_parts.append(sd)
                         if sub_parts:
                             data = b"".join(sub_parts)
-                if not data:
-                    return False
-                parts.append(data)
+                return idx, data
+
+        async def _run():
+            sem = asyncio.Semaphore(3)
+            results = await asyncio.gather(
+                *(_synth_chunk_with_split(i, chunk_text, sem) for i, chunk_text in enumerate(chunks))
+            )
+            results.sort(key=lambda x: x[0])
+            parts = [data for _, data in results]
+            if not parts or any(not d for d in parts):
+                return False
 
             combined_mp3 = b"".join(parts)
             if len(combined_mp3) > 1000:
@@ -295,80 +312,18 @@ def _generate_edge_neural_tts(chunks: list, voice_id: str, output_path: str, rat
         return False
 
 
-def _generate_google_tts_fallback(text_or_chunks, output_path: str) -> bool:
-    """Reliable full-text Google Translate Khmer TTS (tl=km) fallback; strictly requires ALL chunks."""
-    try:
-        full_text = " ".join(text_or_chunks) if isinstance(text_or_chunks, list) else str(text_or_chunks)
-        # Google Translate TTS accepts ~180 chars per request safely; split cleanly at <= 155 chars
-        g_chunks = chunk_khmer_text(full_text, target_size=155)
-        if not g_chunks:
-            return False
-
-        headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-        }
-
-        def fetch_chunk(item):
-            idx, c_text = item
-            import time as _t
-            for attempt in range(2):
-                try:
-                    if attempt > 0:
-                        _t.sleep(0.4)
-                    q = urllib.parse.quote(c_text[:175])
-                    url = f"https://translate.google.com/translate_tts?ie=UTF-8&tl=km&client=tw-ob&q={q}"
-                    req = urllib.request.Request(url, headers=headers)
-                    with urllib.request.urlopen(req, timeout=10) as resp:
-                        data = resp.read()
-                        if len(data) > 300:
-                            return idx, data
-                except Exception:
-                    pass
-            return idx, b""
-
-        indexed = list(enumerate(g_chunks))
-        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
-            results = list(pool.map(fetch_chunk, indexed))
-
-        valid = [r for r in results if r and r[1]]
-        # Strictly require ALL chunks so Google rate-limiting never leaves a Title-only MP3!
-        if len(valid) != len(g_chunks):
-            logger.warning(f"[TTS] Google fallback incomplete: {len(valid)}/{len(g_chunks)} chunks succeeded; refusing partial MP3.")
-            return False
-
-        valid.sort(key=lambda x: x[0])
-        combined_mp3 = b"".join(r[1] for r in valid)
-        if len(combined_mp3) > 1000:
-            tmp = output_path + ".tmp"
-            with open(tmp, "wb") as f:
-                f.write(combined_mp3)
-            os.replace(tmp, output_path)
-            prune_audio_cache(60.0)
-            return True
-    except Exception as e:
-        logger.error(f"[TTS] Google fallback failed: {e}")
-    return False
-
-
 def generate_khmer_audio_info(text: str, cache_key: str = "", voice: str = "piseth", rate: str = "-3%") -> dict:
     """
-    Generates natural Khmer news speech audio using Microsoft Azure Deep Neural voices
-    (Piseth or Sreymom) with strict full-text Google Khmer TTS fallback.
-    Separates Edge Neural cache (v5_edge_) from Google fallback cache (v5_gtts_) so
-    Piseth male audio is never poisoned by a cached Google female fallback file.
+    Generates natural Khmer news speech audio exclusively using the Microsoft Azure
+    Deep Neural Male News Anchor voice (km-KH-PisethNeural) without female voice fallbacks.
     """
     # Keep Khmer chunks at <=700 chars (~2,100 UTF-8 bytes) so Microsoft SSML 4KB limit never drops or stalls
     chunks = chunk_khmer_text(text, target_size=700)
     if not chunks:
         return {"path": "", "actual_voice": ""}
 
-    voice_norm = (voice or "").strip().lower()
-    if voice_norm in ("sreymom", "female", "srey", "km-kh-sreymomneural"):
-        voice_id = VOICES["sreymom"]
-        voice_tag = "sreymom"
-    else:
-        voice_id = VOICES["piseth"]
-        voice_tag = "piseth"
+    voice_id = VOICES[DEFAULT_VOICE]
+    voice_tag = DEFAULT_VOICE
 
     base_key = f"{voice_tag}_{cache_key or ' '.join(chunks)}_{rate}"
     edge_hash = hashlib.md5(f"v5_edge_{base_key}".encode("utf-8")).hexdigest()
@@ -377,20 +332,9 @@ def generate_khmer_audio_info(text: str, cache_key: str = "", voice: str = "pise
     if os.path.exists(edge_path) and os.path.getsize(edge_path) > 2000:
         return {"path": edge_path, "actual_voice": voice_tag}
 
-    # 1. Try Microsoft Edge Deep Neural Khmer TTS (authentic Male Piseth or Female Sreymom)
     success = _generate_edge_neural_tts(chunks, voice_id, edge_path, rate=rate)
     if success and os.path.exists(edge_path) and os.path.getsize(edge_path) > 2000:
         return {"path": edge_path, "actual_voice": voice_tag}
-
-    # 2. Strict full-text Khmer Fallback (Google Translate tl=km - female voice)
-    gtts_hash = hashlib.md5(f"v5_gtts_{cache_key or ' '.join(chunks)}".encode("utf-8")).hexdigest()
-    gtts_path = os.path.join(AUDIO_CACHE_DIR, f"gtts_{gtts_hash}.mp3")
-    if os.path.exists(gtts_path) and os.path.getsize(gtts_path) > 1000:
-        return {"path": gtts_path, "actual_voice": "google_female"}
-
-    fallback_success = _generate_google_tts_fallback(chunks, gtts_path)
-    if fallback_success and os.path.exists(gtts_path) and os.path.getsize(gtts_path) > 1000:
-        return {"path": gtts_path, "actual_voice": "google_female"}
 
     return {"path": "", "actual_voice": ""}
 
