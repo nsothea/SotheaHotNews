@@ -740,10 +740,6 @@
                             </div>
                         </div>
                         <div class="flex items-center space-x-2 w-full sm:w-auto justify-end">
-                            <span id="modal-voice-btn" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800/90 text-cyan-300 border border-slate-700 flex items-center space-x-1.5 shadow-sm" title="សំឡេងរាយការណ៍៖ លោក ពិសិដ្ឋ">
-                                <span id="modal-voice-icon">👨</span>
-                                <span id="modal-voice-name">លោក ពិសិដ្ឋ</span>
-                            </span>
                             <span class="inline-flex items-center space-x-1 px-2 py-1 rounded-lg bg-slate-950/70 border border-cyan-500/30 text-[11px] font-mono text-cyan-300 font-semibold" title="រយៈពេលសំឡេងរាយការណ៍ (Duration)">
                                 <i data-lucide="clock" class="w-3.5 h-3.5 text-cyan-400 shrink-0"></i>
                                 <span id="modal-speech-time">00:00 / 00:00</span>
@@ -2579,8 +2575,7 @@ function filterAndRenderArticles() {
             // Show Modal Dialog
             const modal = document.getElementById('detail-modal');
             modal.classList.remove('hidden');
-            if (typeof updateVoiceUI === 'function') {
-                updateVoiceUI();
+            if (typeof updateSpeedUI === 'function') {
                 updateSpeedUI();
             }
             if (typeof updateModalSpeechUI === 'function') {
@@ -3317,7 +3312,6 @@ function filterAndRenderArticles() {
             }
         } catch(e) {}
         const currentAudioVoice = 'piseth';
-        try { localStorage.setItem('news_audio_voice', 'piseth'); } catch(e) {}
         const AUDIO_SPEEDS = [1.25, 1.5, 1.75, 2.0, 1.0];
 
         // Ensure playbackRate persists whenever new audio is loaded or starts playing
@@ -3339,19 +3333,6 @@ function filterAndRenderArticles() {
             if (dockSpeedBtn) dockSpeedBtn.textContent = speedText;
             if (modalSpeedBtn) modalSpeedBtn.textContent = speedText;
         }
-
-        function updateVoiceUI() {
-            const dockIcon = document.getElementById('dock-voice-icon');
-            const dockName = document.getElementById('dock-voice-name');
-            const modalIcon = document.getElementById('modal-voice-icon');
-            const modalName = document.getElementById('modal-voice-name');
-
-            if (dockIcon) dockIcon.textContent = '👨';
-            if (dockName) dockName.textContent = 'ពិសិដ្ឋ';
-            if (modalIcon) modalIcon.textContent = '👨';
-            if (modalName) modalName.textContent = 'លោក ពិសិដ្ឋ';
-        }
-        updateVoiceUI();
         updateSpeedUI();
 
         function formatAudioTime(seconds) {
@@ -3462,8 +3443,6 @@ function filterAndRenderArticles() {
 
                 revokeActiveBlobUrl();
                 currentAudioBlobUrl = URL.createObjectURL(mp3Blob);
-
-                updateVoiceUI();
 
                 isAudioPreparing = false;
                 if (prepData.duration_seconds) {
@@ -5535,10 +5514,6 @@ function filterAndRenderArticles() {
 
             <!-- Play / Pause & Controls -->
             <div class="flex items-center space-x-1 sm:space-x-2 shrink-0">
-                <span id="dock-voice-btn" class="text-[10px] sm:text-[11px] font-bold text-cyan-300 px-2 py-1 rounded-lg bg-slate-800/90 border border-slate-700 flex items-center space-x-1 shadow-sm" title="សំឡេងរាយការណ៍៖ លោក ពិសិដ្ឋ">
-                    <span id="dock-voice-icon">👨</span>
-                    <span id="dock-voice-name" class="hidden sm:inline">ពិសិដ្ឋ</span>
-                </span>
                 <button onclick="rewindAudio(10)" class="hidden md:flex p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer" title="ថយក្រោយ ១០ វិនាទី (-10s)">
                     <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
                 </button>
