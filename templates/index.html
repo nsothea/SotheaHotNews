@@ -1803,6 +1803,24 @@ function filterAndRenderArticles() {
 
         let activeFetchController = null;
         let activeFetchSeq = 0;
+        let lastKnownNewsVersion = null;
+
+        async function checkForNewsUpdates() {
+            if (document.hidden) return;
+            try {
+                const res = await fetch('/api/news-version');
+                if (!res.ok) return;
+                const vData = await res.json();
+                if (!vData || vData.status !== 'success') return;
+                const changed = Boolean(vData.version && lastKnownNewsVersion && vData.version !== lastKnownNewsVersion);
+                if (changed) {
+                    fetchNews(false);
+                } else if (vData.is_scraping) {
+                    if (bgScrapePollTimer) clearTimeout(bgScrapePollTimer);
+                    bgScrapePollTimer = setTimeout(checkForNewsUpdates, 12000);
+                }
+            } catch (e) {}
+        }
 
         // Fetch News Data with Live Visual Indicator & Race-Condition Guard
         async function fetchNews(forceRefresh = false) {
@@ -1844,6 +1862,12 @@ function filterAndRenderArticles() {
                     return;
                 }
 
+                if (data.global_version) {
+                    lastKnownNewsVersion = data.global_version;
+                } else if (data.version && !lastKnownNewsVersion) {
+                    lastKnownNewsVersion = data.version;
+                }
+
                 isBackendScraping = Boolean(data.is_scraping);
                 if (bgScrapePollTimer) {
                     clearTimeout(bgScrapePollTimer);
@@ -1851,8 +1875,8 @@ function filterAndRenderArticles() {
                 }
                 if (isBackendScraping) {
                     bgScrapePollTimer = setTimeout(() => {
-                        fetchNews(false);
-                    }, 4500);
+                        checkForNewsUpdates();
+                    }, 12000);
                 }
 
                 allArticles = data.articles || [];
@@ -2328,7 +2352,7 @@ function filterAndRenderArticles() {
             if (window.location.hash === '#fuel') openFuelPriceModal();
         });
         if (currentCategory !== 'all') {
-            fetch('/api/news?category=all')
+            fetch('/api/news?category=all&limit=120')
                 .then(r => r.json())
                 .then(d => {
                     if (d.articles) {
@@ -2339,22 +2363,26 @@ function filterAndRenderArticles() {
                 .catch(() => {});
         }
 
-        // Auto Refresh every 60 seconds (1 minute) for live continuous updates
+        // Lightweight version check every 2 minutes (only fetches full news when content actually changes)
         setInterval(() => {
-            fetchNews(false);
-        }, 60000);
+            if (!document.hidden) {
+                checkForNewsUpdates();
+            }
+        }, 120000);
 
-        // Auto Refresh live market rates every 15 minutes
+        // Auto Refresh live market rates every 15 minutes (when visible)
         setInterval(() => {
-            fetchMarketGlance(false);
+            if (!document.hidden) {
+                fetchMarketGlance(false);
+            }
         }, 900000);
 
-        // Resume and refresh immediately when user unlocks phone/tablet or switches back to tab
+        // Resume and check lightly when user switches back to tab
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'visible') {
                 heroIsHovered = false;
                 startHeroAutoSlide();
-                fetchNews(false);
+                checkForNewsUpdates();
                 fetchMarketGlance(false);
                 pollRealtimeAlerts();
                 updateAllTimeAgos();
@@ -3226,8 +3254,9 @@ function filterAndRenderArticles() {
         let isInitialAlertPoll = true;
 
         async function pollRealtimeAlerts() {
+            if (document.hidden && !isInitialAlertPoll) return;
             try {
-                const res = await fetch('/api/alerts?limit=30');
+                const res = await fetch('/api/alerts?limit=15');
                 const data = await res.json();
                 if (data.alerts && data.alerts.length > 0) {
                     let newlyDetected = [];
@@ -3275,8 +3304,8 @@ function filterAndRenderArticles() {
                                 badge.classList.remove('hidden');
                             }
 
-                            // Also FORCE REFRESH the main grid cards so the newly alerted news appears right away!
-                            fetchNews(true);
+                            // Also sync the main grid without forcing redundant scrape cycles
+                            fetchNews(false);
                         }
                     }
 
@@ -3292,11 +3321,11 @@ function filterAndRenderArticles() {
             }
         }
 
-        // Initialize notification UI & start polling immediately (every 15 seconds for instant sync)
+        // Initialize notification UI & start lightweight alert polling (every 60s when tab is active)
         updateNotificationPermissionUI();
         updateSoundUI();
         pollRealtimeAlerts();
-        setInterval(pollRealtimeAlerts, 15000);
+        setInterval(pollRealtimeAlerts, 60000);
 
         // ==========================================
         // News Speech Audio Engine (ស្តាប់ព័ត៌មានជាសម្លេង)

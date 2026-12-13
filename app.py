@@ -10,6 +10,7 @@ import os
 import sys
 import re
 import json
+import gzip
 import time
 import datetime
 from datetime import timezone, timedelta
@@ -44,13 +45,49 @@ def get_local_wifi_ip() -> str:
 app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "sothea_hot_news_secure_admin_key_2026")
 app.config["TEMPLATES_AUTO_RELOAD"] = True
-app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 86400
+app.json.ensure_ascii = False
+
+_COMPRESSIBLE_PREFIXES = ("text/", "application/json", "application/javascript", "image/svg+xml")
 
 @app.after_request
 def add_header(response):
-    response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0"
-    response.headers["Pragma"] = "no-cache"
-    response.headers["Expires"] = "0"
+    existing_cc = (response.headers.get("Cache-Control") or "").lower()
+    path_low = (request.path or "").lower()
+    is_cacheable_asset = (
+        "max-age=" in existing_cc and "max-age=0" not in existing_cc
+    ) or path_low.endswith((".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".ico", ".mp3", ".woff2", ".css", ".js"))
+
+    if is_cacheable_asset:
+        if "max-age=" not in existing_cc:
+            response.headers["Cache-Control"] = "public, max-age=86400"
+    else:
+        response.headers["Cache-Control"] = "no-cache, max-age=0, must-revalidate"
+
+    # Transparently Gzip text/HTML/JSON responses (~80-85% outbound bandwidth savings)
+    try:
+        if (
+            not response.direct_passthrough
+            and response.status_code == 200
+            and not response.headers.get("Content-Encoding")
+            and "gzip" in (request.headers.get("Accept-Encoding") or "").lower()
+        ):
+            ctype = (response.mimetype or "").lower()
+            if any(ctype.startswith(p) for p in _COMPRESSIBLE_PREFIXES):
+                body = response.get_data()
+                if body and len(body) > 1024:
+                    gz = gzip.compress(body, compresslevel=6)
+                    if len(gz) < len(body):
+                        response.set_data(gz)
+                        response.headers["Content-Encoding"] = "gzip"
+                        response.headers["Content-Length"] = str(len(gz))
+                        vary = response.headers.get("Vary")
+                        if not vary:
+                            response.headers["Vary"] = "Accept-Encoding"
+                        elif "accept-encoding" not in vary.lower():
+                            response.headers["Vary"] = f"{vary}, Accept-Encoding"
+    except Exception:
+        pass
     return response
 
 # Live War News Video Streams (Embedded YouTube Live Channels)
@@ -1895,10 +1932,47 @@ def api_news_speech():
 def index():
     return render_template("index.html")
 
+def _compute_news_version(articles: list) -> str:
+    if not articles:
+        return "0_0"
+    top_ts = max(float(a.get("timestamp", 0) or 0) for a in articles[:50])
+    return f"{int(top_ts)}_{len(articles)}"
+
+
+def _compact_article_payload(art: dict) -> dict:
+    """Keeps all fields needed by the UI while trimming oversized duplicate image lists."""
+    out = dict(art)
+    imgs = out.get("images")
+    if isinstance(imgs, list) and len(imgs) > 4:
+        out["images"] = imgs[:4]
+    return out
+
+
+@app.route("/api/news-version")
+def api_news_version():
+    """Ultra-light (<120 bytes) version check so tabs don't re-download megabytes when idle."""
+    with _CACHE_LOCK:
+        cached = list(ARTICLES_CACHE.get("data") or [])
+    if not cached:
+        cached = get_all_cached_news(force_refresh=False, target_category="all")
+    version = _compute_news_version(cached)
+    return jsonify({
+        "status": "success",
+        "version": version,
+        "count": len(cached),
+        "is_scraping": bool(_IS_NEWS_SCRAPING),
+    })
+
+
 @app.route("/api/news")
 def api_news():
     category = request.args.get("category", "all")
     refresh = request.args.get("refresh", "false").lower() == "true"
+    limit = request.args.get("limit", 240, type=int)
+    if limit <= 0:
+        limit = 240
+    limit = min(limit, 600)
+
     articles = get_all_cached_news(force_refresh=refresh, target_category=category)
     
     if category != "all":
@@ -1911,15 +1985,30 @@ def api_news():
         filtered = articles
         
     # Extra safety clustering deduplication before sending JSON
-    final_articles = deduplicate_news_cluster(filtered)
-        
-    return jsonify({
+    deduped = deduplicate_news_cluster(filtered)
+    deduped.sort(key=lambda a: (1 if a.get("is_breaking_alert") else 0, float(a.get("timestamp", 0) or 0)), reverse=True)
+    final_articles = [_compact_article_payload(a) for a in deduped[:limit]]
+    version = _compute_news_version(final_articles)
+    global_version = _compute_news_version(articles)
+    etag = f'"{category}_{version}"'
+
+    if not refresh and request.headers.get("If-None-Match") == etag:
+        resp_304 = Response(status=304)
+        resp_304.headers["ETag"] = etag
+        return resp_304
+
+    resp = jsonify({
         "status": "success",
+        "version": version,
+        "global_version": global_version,
         "count": len(final_articles),
+        "total_available": len(deduped),
         "is_scraping": bool(_IS_NEWS_SCRAPING),
         "timestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "articles": final_articles
     })
+    resp.headers["ETag"] = etag
+    return resp
 
 @app.route("/api/article-video")
 def api_article_video():
@@ -2351,9 +2440,10 @@ def continuous_news_updater_worker(interval_seconds: int = 180):
                 finally:
                     with _NEWS_SCRAPE_LOCK:
                         _IS_NEWS_SCRAPING = False
-                # Gentle top-articles audio pre-warming (capped cache keeps Render 512MB RAM safe)
-                prewarm_limit = 2 if is_render else 4
-                threading.Thread(target=pre_warm_top_articles_audio, kwargs={"limit": prewarm_limit}, daemon=True, name="AudioPreWarmer").start()
+                # Gentle top-articles audio pre-warming (disabled on Render so TTS doesn't burn bandwidth unrequested)
+                prewarm_limit = 0 if is_render else 4
+                if prewarm_limit > 0:
+                    threading.Thread(target=pre_warm_top_articles_audio, kwargs={"limit": prewarm_limit}, daemon=True, name="AudioPreWarmer").start()
                 try:
                     alert_watcher.prune_expired_alerts(max_age_days=7)
                 except Exception:
@@ -2371,8 +2461,8 @@ def init_background_workers():
         _workers_started = True
         try:
             is_render = bool(os.environ.get("RENDER"))
-            watcher_interval = 600 if is_render else 300
-            updater_interval = 300 if is_render else 180
+            watcher_interval = 900 if is_render else 300
+            updater_interval = 900 if is_render else 180
             
             alert_watcher.start_background_watcher_thread(interval_seconds=watcher_interval)
             threading.Thread(target=continuous_news_updater_worker, kwargs={"interval_seconds": updater_interval}, daemon=True, name="ContinuousNewsUpdater").start()
